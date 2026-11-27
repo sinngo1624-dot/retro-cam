@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>レトロカメラ</title>
+<title>ふぃるみ</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="レトロカメラ">
-<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="ふぃるみ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -1146,7 +1147,7 @@
   async function inviteRoll(r) { openInvite(r); }
   $('invShare').onclick = async () => {
     if (!invRoll) return;
-    try { if (navigator.share) { await navigator.share({ title: 'レトロカメラ', text: inviteText(invRoll), url: inviteUrl(invRoll) }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { if (navigator.share) { await navigator.share({ title: 'ふぃるみ', text: inviteText(invRoll), url: inviteUrl(invRoll) }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     $('invCopy').onclick();
   };
   $('invCopy').onclick = async () => {
@@ -1447,7 +1448,7 @@
         const a = Math.min(1, (t - (total - outro)) / 0.4);
         x.globalAlpha = a;
         center(`${imgs.length} shots`, H / 2 - 40, 40, '#ffd9a8', '"Courier New", monospace', 700);
-        if (!noLogo) center('Retro-cam', H / 2 + 30, 46, '#fff', 'Georgia, serif', 700);
+        if (!noLogo) center('ふぃるみ', H / 2 + 30, 50, '#fff', '"Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif', 700);
         x.globalAlpha = 1; grain(0.25); return;
       }
       const k = Math.min(imgs.length - 1, Math.floor((t - intro) / per));
