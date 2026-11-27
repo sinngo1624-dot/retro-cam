@@ -64,6 +64,14 @@
   .burst { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: none; font: 700 15px -apple-system, sans-serif; background: rgba(0,0,0,.55); padding: 4px 12px; border-radius: 14px; }
   .burst.show { display: block; }
 
+  .bpanel { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(92%, 360px); background: rgba(20,20,20,.88); border-radius: 14px; padding: 10px 14px; display: none; z-index: 5; touch-action: auto; }
+  .bpanel.show { display: block; }
+  .brow { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 12px; font-weight: 700; }
+  .brow span:first-child { width: 34px; color: #ddd; }
+  .brow input { flex: 1; accent-color: #ffd60a; touch-action: auto; }
+  .brow span:last-child { width: 26px; text-align: right; color: var(--y); font-variant-numeric: tabular-nums; }
+  .ebeauty { position: static; transform: none; margin: 8px auto 0; }
+
   /* 加工画面 */
   .editor { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 45; padding: calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 10px); }
   .editor.show { display: flex; }
@@ -119,6 +127,7 @@
     <button class="tbtn" id="flashBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>オフ</span></button>
     <button class="tbtn" id="timerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>オフ</span></button>
     <button class="tbtn" id="dateBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>日付</span></button>
+    <button class="tbtn" id="beautyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>美肌</span></button>
     <button class="tbtn" id="devBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7h16M4 17h16M8 3v4M12 3v4M16 3v4M8 17v4M12 17v4M16 17v4"/></svg><span>すぐ</span></button>
   </div>
 
@@ -140,6 +149,7 @@
         <div id="err" class="hint"></div>
       </div>
     </div>
+    <div class="bpanel" id="bpanel"></div>
   </div>
 
   <div class="filters" id="filters"></div>
@@ -174,7 +184,8 @@
 <div class="editor" id="editor">
   <div class="ehead"><button class="pill" id="eCancel">キャンセル</button><b>加工</b><button class="pill main" id="eSave">保存</button></div>
   <div class="ebody"><canvas id="eCanvas"></canvas></div>
-  <div class="etoggles"><button id="eDate">日付</button><button id="eFlash">フラッシュ風</button></div>
+  <div class="etoggles"><button id="eDate">日付</button><button id="eFlash">フラッシュ風</button><button id="eBeauty">ビューティー</button></div>
+  <div class="bpanel ebeauty" id="ebpanel"></div>
   <div class="filters" id="eFilters"></div>
 </div>
 
@@ -194,8 +205,9 @@
   const $ = id => document.getElementById(id);
   const video = $('video'), canvas = $('gl');
 
-  let S = { filter: 0, date: true, flash: false, dev: 0, mode: 'photo', timer: 0 };
+  let S = { filter: 0, date: true, flash: false, dev: 0, mode: 'photo', timer: 0, beauty: null };
   try { Object.assign(S, JSON.parse(localStorage.getItem('retrocam') || '{}')); } catch (e) {}
+  S.beauty = Object.assign({ smooth: 0, white: 0, slim: 0 }, S.beauty || {});
   const saveS = () => { try { localStorage.setItem('retrocam', JSON.stringify(S)); } catch (e) {} };
 
   let facing = 'environment', stream = null, running = false, busy = false;
@@ -217,6 +229,7 @@
     setTop('timerBtn', S.timer > 0, S.timer ? TIMERS[S.timer] + '秒' : 'オフ');
     setTop('dateBtn', S.date, S.date ? '日付あり' : '日付なし');
     setTop('devBtn', S.dev > 0, DEV[S.dev].label);
+    setTop('beautyBtn', S.beauty.smooth + S.beauty.white + S.beauty.slim > 0, '美肌');
     document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
     $('shutter').classList.toggle('video', S.mode === 'video' || !!recorder);
     $('chekiframe').classList.toggle('show', S.filter === 3);
@@ -257,8 +270,40 @@
     uniform vec2 scale, offset, texel;
     uniform float mirror, time, flashLook;
     uniform int mode;
+    uniform float smoothAmt, whiteAmt, slim, faceOn, texAspect, fr;
+    uniform vec2 fp0, fp1, fp2, fp3, fc;
     float rand(vec2 c){ return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
-    vec3 get(vec2 u){ return texture2D(tex, offset + clamp(u, 0.0, 1.0) * scale).rgb; }
+    // 小顔：あごとほおの周りを外側から引っぱって、輪郭を内側に寄せる
+    vec2 push(vec2 t, vec2 p){
+      vec2 d = t - p; d.x *= texAspect;
+      float dd = dot(d, d), r2 = fr * fr;
+      if (dd >= r2) return vec2(0.0);
+      float w = 1.0 - dd / r2; w *= w;
+      vec2 dir = p - fc; dir.x *= texAspect; dir = normalize(dir); dir.x /= texAspect;
+      return dir * slim * fr * 0.35 * w;
+    }
+    vec2 warp(vec2 t){
+      if (faceOn < 0.5 || slim <= 0.0) return t;
+      return t + push(t, fp0) + push(t, fp1) + push(t, fp2) + push(t, fp3);
+    }
+    vec3 get(vec2 u){ return texture2D(tex, clamp(warp(offset + clamp(u, 0.0, 1.0) * scale), 0.0, 1.0)).rgb; }
+    float skin(vec3 c){
+      float y = dot(c, vec3(0.299, 0.587, 0.114));
+      float cb = (c.b - y) * 0.564 + 0.5, cr = (c.r - y) * 0.713 + 0.5;
+      return smoothstep(0.51, 0.55, cr) * (1.0 - smoothstep(0.66, 0.70, cr)) * smoothstep(0.33, 0.37, cb) * (1.0 - smoothstep(0.52, 0.56, cb)) * smoothstep(0.12, 0.3, y);
+    }
+    // 美肌：色が近いところだけをなめらかにする（輪郭や目はぼかさない）
+    vec3 bil(vec2 u, vec3 c){
+      vec3 sum = c; float ws = 1.0;
+      for (int i = 0; i < 16; i++) {
+        float a = float(i) * 0.785398 + (i >= 8 ? 0.39 : 0.0);
+        float r = i >= 8 ? 10.0 : 5.0;
+        vec3 s = texture2D(tex, clamp(warp(offset + clamp(u, 0.0, 1.0) * scale) + vec2(cos(a), sin(a)) * texel * r, 0.0, 1.0)).rgb;
+        float w = exp(-dot(s - c, s - c) * 60.0);
+        sum += s * w; ws += w;
+      }
+      return sum / ws;
+    }
     vec3 blur(vec2 u, float r){ vec2 t = texel * r; return (get(u + vec2(t.x, 0.0)) + get(u - vec2(t.x, 0.0)) + get(u + vec2(0.0, t.y)) + get(u - vec2(0.0, t.y))) * 0.25; }
     float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
     vec3 sat(vec3 c, float s){ return mix(vec3(luma(c)), c, s); }
@@ -269,6 +314,15 @@
       if (mirror > 0.5) u.x = 1.0 - u.x;
       float g = rand(floor(uv * vec2(600.0, 800.0)) + fract(time) * 37.0) - 0.5;
       vec3 c = get(u);
+      if (smoothAmt > 0.0 || whiteAmt > 0.0) {
+        float sk = skin(c);
+        if (smoothAmt > 0.0) c = mix(c, bil(u, c), sk * smoothAmt);
+        if (whiteAmt > 0.0) {
+          vec3 wc = 1.0 - (1.0 - c) * (1.0 - c * 0.55);
+          wc *= vec3(1.02, 0.99, 1.0);
+          c = mix(c, wc, (0.3 + 0.7 * sk) * whiteAmt * 0.85);
+        }
+      }
       if (mode == 0) {
         c = con(c, 1.12); float l = luma(c);
         c += vec3(-0.03, 0.035, -0.01) * (1.0 - l) + vec3(0.04, 0.02, -0.03) * l;
@@ -313,7 +367,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ['tex','scale','offset','texel','mirror','time','flashLook','mode'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    ['tex','scale','offset','texel','mirror','time','flashLook','mode','smoothAmt','whiteAmt','slim','faceOn','texAspect','fr','fp0','fp1','fp2','fp3','fc'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
@@ -336,9 +390,18 @@
     gl.uniform1f(U.time, o.time != null ? o.time : performance.now() / 1000);
     gl.uniform1f(U.flashLook, o.flash ? 1 : 0);
     gl.uniform1i(U.mode, o.mode);
+    const b = o.beauty || { smooth: 0, white: 0, slim: 0 }, f = o.face;
+    gl.uniform1f(U.smoothAmt, b.smooth / 100); gl.uniform1f(U.whiteAmt, b.white / 100); gl.uniform1f(U.slim, b.slim / 100);
+    gl.uniform1f(U.texAspect, sw / sh);
+    gl.uniform1f(U.faceOn, f && b.slim > 0 ? 1 : 0);
+    if (f) {
+      gl.uniform2f(U.fp0, f.pts[0][0], f.pts[0][1]); gl.uniform2f(U.fp1, f.pts[1][0], f.pts[1][1]);
+      gl.uniform2f(U.fp2, f.pts[2][0], f.pts[2][1]); gl.uniform2f(U.fp3, f.pts[3][0], f.pts[3][1]);
+      gl.uniform2f(U.fc, f.fc[0], f.fc[1]); gl.uniform1f(U.fr, f.fr);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  const camOpts = (w, h, extra) => Object.assign({ w, h, src: video, sw: video.videoWidth, sh: video.videoHeight, mode: S.filter, mirror: facing === 'user', zoom: dz }, extra);
+  const camOpts = (w, h, extra) => Object.assign({ w, h, src: video, sw: video.videoWidth, sh: video.videoHeight, mode: S.filter, mirror: facing === 'user', zoom: dz, beauty: S.beauty, face: camFace }, extra);
   function sizeFor(maxShort) { const s = Math.min(video.videoWidth, video.videoHeight, maxShort); return [s, Math.round(s * 4 / 3)]; }
 
   function drawOverlays(ctx, x, y, w, h, filter, date) {
@@ -376,6 +439,7 @@
     if (!running) return;
     if (video.readyState >= 2 && !busy) {
       const now = performance.now();
+      detectCamFace(now);
       if (!recorder && now - lastChips > 1200) {   // フィルターボタンのプレビュー更新
         lastChips = now;
         FILTERS.forEach((_, i) => { renderTo(camOpts(84, 112, { mode: i })); camChips[i].drawImage(canvas, 0, 0, 84, 112); });
@@ -386,6 +450,64 @@
     }
     requestAnimationFrame(loop);
   }
+
+  // ---------- 顔の検出（小顔用。使うときだけ読み込む） ----------
+  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+  let faceLM = null, faceLoading = null, faceMode = 'VIDEO', camFace = null, faceMiss = 0, faceFrame = 0, lastDetect = 0;
+  function initFace() {
+    if (faceLM) return Promise.resolve(faceLM);
+    if (faceLoading) return faceLoading;
+    toast('小顔の準備中…（初回だけ少し時間かかるよ）', 4000);
+    faceLoading = (async () => {
+      const v = await import(MP + '/vision_bundle.mjs');
+      const files = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+      const make = delegate => v.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numFaces: 1 });
+      try { faceLM = await make('GPU'); } catch (e) { faceLM = await make('CPU'); }
+      toast('小顔の準備できたよ');
+      return faceLM;
+    })().catch(e => { faceLoading = null; toast('小顔を読み込めなかった（' + (e.message || e.name) + '）', 5000); return null; });
+    return faceLoading;
+  }
+  function faceFrom(lm, aspect) {
+    const P = i => [lm[i].x, 1 - lm[i].y];
+    const L = P(234), R = P(454), N = P(1);
+    const fw = Math.abs(R[0] - L[0]) * aspect;
+    return { pts: [P(172), P(136), P(397), P(365)], fc: [(L[0] + R[0]) / 2, N[1]], fr: fw * 0.45 };
+  }
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function lerpFace(a, b) {
+    if (!a) return b;
+    return { pts: b.pts.map((p, i) => [lerp(a.pts[i][0], p[0], 0.5), lerp(a.pts[i][1], p[1], 0.5)]), fc: [lerp(a.fc[0], b.fc[0], 0.5), lerp(a.fc[1], b.fc[1], 0.5)], fr: lerp(a.fr, b.fr, 0.5) };
+  }
+  function detectCamFace(now) {
+    if (S.beauty.slim <= 0 || !faceLM || faceMode !== 'VIDEO' || (faceFrame++ & 1)) return;
+    const ts = Math.max(now, lastDetect + 1); lastDetect = ts;
+    try {
+      const r = faceLM.detectForVideo(video, ts);
+      if (r.faceLandmarks && r.faceLandmarks[0]) { camFace = lerpFace(camFace, faceFrom(r.faceLandmarks[0], video.videoWidth / video.videoHeight)); faceMiss = 0; }
+      else if (++faceMiss > 8) camFace = null;
+    } catch (e) {}
+  }
+  async function detectImageFace(src) {
+    const lmk = await initFace(); if (!lmk) return null;
+    try {
+      faceMode = 'IMAGE'; await lmk.setOptions({ runningMode: 'IMAGE' });
+      const r = lmk.detect(src);
+      return r.faceLandmarks && r.faceLandmarks[0] ? faceFrom(r.faceLandmarks[0], src.width / src.height) : null;
+    } catch (e) { return null; }
+    finally { try { await lmk.setOptions({ runningMode: 'VIDEO' }); } catch (e) {} faceMode = 'VIDEO'; }
+  }
+
+  // ---------- ビューティーのスライダー ----------
+  function beautyPanel(el, obj, onChange) {
+    el.innerHTML = [['smooth', '美肌'], ['white', '美白'], ['slim', '小顔']].map(([k, n]) =>
+      `<label class="brow"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${obj[k]}"><span>${obj[k]}</span></label>`).join('');
+    el.oninput = e => { const k = e.target.dataset.k; if (!k) return; obj[k] = Number(e.target.value); e.target.nextElementSibling.textContent = obj[k]; onChange(k); };
+  }
+  beautyPanel($('bpanel'), S.beauty, k => { saveS(); refreshUI(); lastChips = 0; if (k === 'slim' && S.beauty.slim > 0) initFace(); });
+  $('beautyBtn').onclick = () => $('bpanel').classList.toggle('show');
+  if (S.beauty.slim > 0) setTimeout(initFace, 1500);
 
   // ---------- カメラ ----------
   async function findCameras() {
@@ -784,11 +906,21 @@
     let src;
     try { src = await loadImage(blob); } catch (e) { toast('写真を開けなかった（' + e.name + '）'); return; }
     busy = true;
-    ed = { src, date, filter: filter || 0, showDate: S.date, flash: false, uploaded: false };
+    ed = { src, date, filter: filter || 0, showDate: S.date, flash: false, beauty: { smooth: 0, white: 0, slim: 0 }, face: null, faceDone: false };
+    $('ebpanel').classList.remove('show');
+    beautyPanel($('ebpanel'), ed.beauty, async k => {
+      if (k === 'slim' && ed.beauty.slim > 0 && !ed.faceDone) {
+        ed.faceDone = true; const e0 = ed; const f = await detectImageFace(e0.src);
+        if (ed !== e0) return; ed.face = f; if (!f) toast('顔が見つからなかった');
+      }
+      edRenderSoon();
+    });
     $('editor').classList.add('show');
     edChipsRender(); edRender();
   }
-  function edOpts(w, h, extra) { return Object.assign({ w, h, src: ed.src, sw: ed.src.width, sh: ed.src.height, mode: ed.filter, flash: ed.flash, mirror: false, zoom: 1, time: 1.0 }, extra); }
+  function edOpts(w, h, extra) { return Object.assign({ w, h, src: ed.src, sw: ed.src.width, sh: ed.src.height, mode: ed.filter, flash: ed.flash, mirror: false, zoom: 1, time: 1.0, beauty: ed.beauty, face: ed.face }, extra); }
+  let edPending = false;
+  function edRenderSoon() { if (edPending) return; edPending = true; requestAnimationFrame(() => { edPending = false; if (ed) edRender(); }); }
   function edSize(maxLong) { const k = Math.min(1, maxLong / Math.max(ed.src.width, ed.src.height)); return [Math.round(ed.src.width * k), Math.round(ed.src.height * k)]; }
   function edChipsRender() {
     const cw = 84, ch = Math.round(84 * ed.src.height / ed.src.width);
@@ -808,11 +940,13 @@
     document.querySelectorAll('#eFilters button').forEach((b, i) => b.classList.toggle('active', i === ed.filter));
     $('eDate').classList.toggle('on', ed.showDate); $('eDate').textContent = ed.showDate ? '日付あり' : '日付なし';
     $('eFlash').classList.toggle('on', ed.flash);
+    $('eBeauty').classList.toggle('on', ed.beauty.smooth + ed.beauty.white + ed.beauty.slim > 0);
   }
   function closeEditor() { $('editor').classList.remove('show'); ed = null; busy = false; lastChips = 0; }
   $('eFilters').onclick = e => { const b = e.target.closest('button'); if (b && ed) { ed.filter = Number(b.dataset.f); edRender(); } };
   $('eDate').onclick = () => { if (ed) { ed.showDate = !ed.showDate; edRender(); } };
   $('eFlash').onclick = () => { if (ed) { ed.flash = !ed.flash; edRender(); } };
+  $('eBeauty').onclick = () => $('ebpanel').classList.toggle('show');
   $('eCancel').onclick = closeEditor;
   $('eSave').onclick = async () => {
     if (!ed) return;
