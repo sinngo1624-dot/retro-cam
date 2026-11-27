@@ -129,7 +129,7 @@
   .seg button.on { background: var(--o); color: #1b1714; }
   .hlprog { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin: 14px 0 6px; display: none; }
   .hlprog i { display: block; height: 100%; width: 0; background: var(--o); }
-  .toast { left: 50%; top: calc(env(safe-area-inset-top) + 60px); transform: translateX(-50%); background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; text-align: center; max-width: 90vw; }
+  .toast { position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 460px; top: calc(env(safe-area-inset-top) + 60px); background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.5; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; text-align: center; }
   .toast.show { opacity: 1; }
 
   /* アルバム・ビューア */
@@ -892,9 +892,14 @@
     $('hlProg').style.display = 'none'; $('hlGo').disabled = false;
     $('hl').classList.add('show');
   };
-  $('hlCancel').onclick = () => { if (hlRunning) hlStop = true; else $('hl').classList.remove('show'); };
+  $('hlCancel').onclick = () => {
+    if (hlRunning) { hlStop = true; setTimeout(() => { if (hlRunning) { hlRunning = false; $('hlGo').disabled = false; $('hl').classList.remove('show'); } }, 1500); }
+    else $('hl').classList.remove('show');
+  };
   $('hlGo').onclick = async () => {
     if (hlRunning) return;
+    // iPhoneは音の準備をタップした瞬間にしないと止まることがある
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
     hlRunning = true; hlStop = false; $('hlGo').disabled = true;
     $('hlProg').style.display = 'block';
     try {
@@ -939,7 +944,7 @@
     const chunks = [];
     const rec = new MediaRecorder(vs, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : undefined);
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    const done = new Promise(r => rec.onstop = r);
+    const done = new Promise(r => { rec.addEventListener('stop', r); rec.addEventListener('error', r); });
 
     // タイムライン：タイトル → 写真（時間が変わったら時刻の章） → エンド
     const intro = 1.6, outro = 1.6;
@@ -1027,11 +1032,17 @@
       }
       requestAnimationFrame(step);
     });
-    rec.stop(); hum.stop();
-    await done;
+    onProgress(1);
+    $('hlHint').textContent = '仕上げ中…';
+    try { rec.requestData(); } catch (e) {}
+    try { rec.stop(); } catch (e) {}
+    try { hum.stop(); } catch (e) {}
+    await Promise.race([done, sleep(5000)]);   // 終わりの合図が来なくても先に進む
+    await sleep(300);
     vs.getTracks().forEach(t => t.stop());
     if (hlStop) return null;
-    return new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' });
+    if (!chunks.length) throw new Error('動画のデータができなかった。もう一回試してみて');
+    return new Blob(chunks, { type: (rec.mimeType || mime || 'video/mp4').split(';')[0] });
   }
 
   // 現像されたら知らせる
@@ -1091,7 +1102,7 @@
     drawOverlays(recCtx, 0, 0, recCanvas.width, recCanvas.height, S.filter, S.date ? new Date() : null);
   }
   function pickMime() {
-    const list = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    const list = ['video/mp4', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
     return list.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
   }
   async function startRec() {
