@@ -186,6 +186,18 @@
   @keyframes hanko2 { from { transform: rotate(12deg) scale(2.2); opacity: 0; } }
   .startroll .hanko { animation-name: hanko2; }
 
+  .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .plans button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 4px 12px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1.5px solid transparent; color: #e8dccf; }
+  .plans button b { font-size: 17px; }
+  .plans button span { font-size: 12.5px; font-weight: 800; color: #fff; }
+  .plans button small { font-size: 10px; color: #c9ab8b; line-height: 1.35; text-align: center; }
+  .plans button.on { border-color: var(--o); background: rgba(255,138,31,.14); }
+  .plans button span.hanko { left: auto; right: -6px; top: -10px; transform: rotate(10deg); animation: none; font-size: 9.5px; color: #e5332a; }
+  .legalnote { display: block; text-align: center; font-size: 11px; color: #8a7d70; margin-top: 10px; line-height: 1.6; }
+  .legalnote a { color: #c9ab8b; }
+  .ptag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--o); color: #1b1714; font-size: 10px; font-weight: 900; vertical-align: 2px; }
+  .testbadge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #5a3fa0; color: #fff; font-size: 10px; font-weight: 800; }
+
   /* 下から出るシート（作成・招待） */
   .sheet { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; }
   .sheet.show { display: flex; }
@@ -314,13 +326,14 @@
   <div class="hero">
     <div id="heroCan"></div>
     <h2>1本のフィルムを、<br>みんなで撮ろう。</h2>
-    <p>撮った写真は現像まで誰にも見えない。<br>決めた時間に、全員いっせいに現像。</p>
+    <p>撮った写真は現像まで、自分にも友達にも見えない。<br>決めた時間に、全員いっせいに現像。</p>
     <button class="bigbtn" id="rNew">＋ 新しいフィルムを作る</button>
     <div class="steps"><span><b>1</b>作る</span><span><b>2</b>招待</span><span><b>3</b>みんなで撮る</span><span><b>4</b>いっせいに現像</span></div>
   </div>
   <div class="rsec" id="rSecShoot"><h3>撮影中のフィルム</h3><div id="rListShoot"></div></div>
   <div class="rsec" id="rSecDev"><h3>現像されたフィルム</h3><div id="rListDev"></div></div>
   <div class="rsec"><h3>あなたの名前</h3><input class="rnick" id="rNick" maxlength="20" placeholder="例：ぎゆう"><span class="rnote">写真に「📷 名前」って出るよ。空でもOK</span></div>
+  <span class="legalnote" style="margin-top:16px"><a href="legal.html#terms" target="_blank">利用規約</a> ・ <a href="legal.html#privacy" target="_blank">プライバシーポリシー</a> ・ <a href="legal.html#tokusho" target="_blank">特定商取引法に基づく表記</a></span>
   <button class="support a2open" style="width:100%;text-align:left"><span class="cup">📲</span><span><b>ホーム画面に追加する</b><small>アプリみたいにワンタップで開けるよ</small></span><span class="go">やり方</span></button>
   <a class="support supportLink" target="_blank" rel="noopener"><span class="cup">☕</span><span><b>このアプリを応援する</b><small>ひとりで作ってるアプリだよ。気に入ったら応援してもらえるとうれしい！</small></span><span class="go">応援</span></a>
 </div>
@@ -340,15 +353,24 @@
   <div class="sheetbox">
     <div class="grab"></div>
     <h3>新しいフィルム</h3>
+    <label>プラン</label>
+    <div class="plans" id="rPlans">
+      <button data-p="free" class="on"><b>無料</b><span>最大27枚</span><small>友達グループに<br>30日で消える</small></button>
+      <button data-p="p100"><b>480円</b><span>100枚</span><small>1年保存<br>動画ロゴなし</small></button>
+      <button data-p="event"><span class="hanko">イベント</span><b>2,980円</b><span>300枚</span><small>名入れ・一括保存<br>1年保存</small></button>
+    </div>
     <label>フィルムの名前</label>
     <input class="rnick" id="rName" maxlength="40" placeholder="例：卒業旅行">
     <div class="chips" id="rNameChips"><button>卒業旅行</button><button>誕生日</button><button>ライブ</button><button>飲み会</button><button>旅行</button><button>二次会</button></div>
-    <label>枚数（みんなで合計）</label>
-    <div class="chips" id="rTotalChips"><button data-v="12">12枚</button><button data-v="27" class="on">27枚</button><button data-v="36">36枚</button><button data-v="50">50枚</button></div>
+    <div id="rTotalWrap"><label>枚数（みんなで合計）</label>
+    <div class="chips" id="rTotalChips"><button data-v="12">12枚</button><button data-v="27" class="on">27枚</button></div></div>
+    <div id="rFrameWrap" style="display:none"><label>白フチに入れる文字（イベント名など）</label>
+    <input class="rnick" id="rFrame" maxlength="30" placeholder="例：〇〇高校 3年2組 同窓会 2027"></div>
     <label>現像のタイミング</label>
     <div class="chips" id="rDevChips"><button data-v="h1">1時間後</button><button data-v="tonight">今夜22時</button><button data-v="morning" class="on">明日の朝8時</button><button data-v="d3">3日後</button><button data-v="d7">1週間後</button></div>
     <span class="rnote" style="margin:10px 2px 16px">撮り切ったら、その時点で現像されるよ</span>
     <button class="bigbtn" id="rCreate">フィルムを作る</button>
+    <span class="legalnote" id="rLegal" style="display:none">お支払いはカード決済（Stripe）です。購入すると<a href="legal.html#terms" target="_blank">利用規約</a>に同意したものとします。<br><a href="legal.html#tokusho" target="_blank">特定商取引法に基づく表記</a> ・ <a href="legal.html#privacy" target="_blank">プライバシーポリシー</a></span>
     <button class="textbtn" id="rSheetClose">キャンセル</button>
   </div>
 </div>
@@ -366,7 +388,7 @@
 </div>
 
 <div class="album" id="rollView" style="z-index:43">
-  <div class="ahead"><h2 id="rvTitle"></h2><div style="display:flex;gap:8px"><button class="pill main" id="hlBtn">ハイライト動画</button><button class="pill" id="rvClose">閉じる</button></div></div>
+  <div class="ahead"><h2 id="rvTitle"></h2><div style="display:flex;gap:8px"><button class="pill" id="bulkBtn" style="display:none">全部保存</button><button class="pill main" id="hlBtn">ハイライト</button><button class="pill" id="rvClose">閉じる</button></div></div>
   <div class="grid" id="rvGrid"></div>
 </div>
 
@@ -660,8 +682,8 @@
   }
 
   // 描画済みのキャンバスに、チェキの白フチと日付を足した完成品を作る
-  function finish(w, h, filter, date) {
-    const cheki = filter === 3;
+  function finish(w, h, filter, date, frameText) {
+    const cheki = filter === 3 || !!frameText;
     const bx = cheki ? Math.round(Math.min(w, h) * 0.06) : 0, bb = cheki ? Math.round(Math.min(w, h) * 0.24) : 0;
     const out = document.createElement('canvas');
     out.width = w + bx * 2; out.height = h + bx + bb;
@@ -669,6 +691,14 @@
     if (cheki) { ctx.fillStyle = '#f6f3ec'; ctx.fillRect(0, 0, out.width, out.height); }
     ctx.drawImage(canvas, bx, bx);
     drawOverlays(ctx, bx, bx, w, h, filter, date);
+    if (frameText) {   // イベントプランの名入れ（白フチに手書き風の文字）
+      let fs = Math.round(Math.min(w, h) * 0.065);
+      ctx.fillStyle = '#3a332c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const font = s => `700 ${s}px "Hiragino Maru Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif`;
+      ctx.font = font(fs);
+      while (ctx.measureText(frameText).width > w * 0.92 && fs > 10) { fs -= 2; ctx.font = font(fs); }
+      ctx.fillText(frameText, out.width / 2, h + bx + bb / 2);
+    }
     return out;
   }
 
@@ -960,7 +990,7 @@
       renderTo(camOpts(w, h, { mode: -1 }));       // 加工用の元写真
       raw = copyCanvas();
       renderTo(camOpts(w, h, { flash: S.flash, upload: false }));
-      out = finish(w, h, S.filter, S.date ? new Date() : null);
+      out = finish(w, h, S.filter, S.date ? new Date() : null, activeRoll() && rollInfo && rollInfo.frame_text);
     } catch (e) {
       toast('撮影に失敗しちゃった（' + (e.message || e.name) + '）', 5000);
     } finally {
@@ -1012,7 +1042,7 @@
     S.activeRoll = id; S.lastRoll = id; S.mode = 'roll'; saveS();
     refreshUI(); refreshRollBar();
     const r = activeRoll();
-    if (!quiet && r) toast(`🎞「${r.name}」で撮るよ。撮った写真は現像まで誰にも見えない`, 3500);
+    if (!quiet && r) toast(`🎞「${r.name}」で撮るよ。撮った写真は現像まで自分にも友達にも見えない`, 3500);
   }
   function deactivateRoll(keepLast) {
     if (S.activeRoll && keepLast) S.lastRoll = S.activeRoll;
@@ -1096,7 +1126,7 @@
   }
   let invRoll = null;
   const inviteUrl = r => `${APP_URL}?roll=${r.id}`;
-  const inviteText = r => `🎞「${r.name}」のフィルムに一緒に撮ろう！現像されるまで誰にも見えないよ`;
+  const inviteText = r => `🎞「${r.name}」のフィルムに一緒に撮ろう！現像されるまで誰が何を撮ったか分からないよ`;
   async function openInvite(r) {
     invRoll = r;
     $('invName').textContent = '🎞 ' + r.name;
@@ -1130,7 +1160,35 @@
   $('rSheetClose').onclick = () => $('rSheet').classList.remove('show');
   $('rSheet').onclick = e => { if (e.target.id === 'rSheet') $('rSheet').classList.remove('show'); };
   $('rInvite').onclick = e => { if (e.target.id === 'rInvite') $('invClose').onclick(); };
+  let rPlan = 'free';
+  const PLAN_LABEL = { free: 'フィルムを作る', p100: '480円で作る', event: '2,980円で作る' };
+  $('rPlans').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    rPlan = b.dataset.p; [...$('rPlans').children].forEach(x => x.classList.toggle('on', x === b));
+    $('rTotalWrap').style.display = rPlan === 'free' ? '' : 'none';
+    $('rFrameWrap').style.display = rPlan === 'event' ? '' : 'none';
+    $('rLegal').style.display = rPlan === 'free' ? 'none' : '';
+    $('rCreate').textContent = PLAN_LABEL[rPlan];
+  };
+  async function callCheckout(body) {
+    const r = await fetch(`${SB_URL}/functions/v1/checkout`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, SBH), body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
   $('rCreate').onclick = async () => {
+    if (rPlan !== 'free') {
+      const name = $('rName').value.trim() || 'みんなのフィルム';
+      $('rCreate').disabled = true; $('rCreate').textContent = '支払いページを準備中…';
+      try {
+        const j = await callCheckout({ action: 'create', plan: rPlan, name, develop_at: devTime(chipSel('rDevChips') || 'morning').toISOString(), frame_text: $('rFrame').value.trim() });
+        S.pendingPaid = { id: j.roll_id, name }; saveS();
+        location.href = j.url;
+        return;
+      } catch (e) { toast('支払いページを開けなかった（' + e.message + '）', 5000); }
+      $('rCreate').disabled = false; $('rCreate').textContent = PLAN_LABEL[rPlan];
+      return;
+    }
     const name = $('rName').value.trim() || 'みんなのフィルム';
     const total = Number(chipSel('rTotalChips') || 27), dev = devTime(chipSel('rDevChips') || 'morning');
     $('rCreate').disabled = true; $('rCreate').textContent = '作ってるよ…';
@@ -1142,8 +1200,32 @@
       renderRolls();
       openInvite({ id, name });
     } catch (e) { toast('作れなかった（' + e.message + '）', 5000); }
-    $('rCreate').disabled = false; $('rCreate').textContent = 'フィルムを作る';
+    $('rCreate').disabled = false; $('rCreate').textContent = PLAN_LABEL[rPlan];
   };
+
+  // 支払いから戻ってきたとき
+  async function confirmPaid(id, name, quiet) {
+    try {
+      const j = await callCheckout({ action: 'confirm', roll_id: id });
+      if (!j.ok) { if (!quiet) toast('支払いがまだ確認できないよ。少ししてからもう一回開いてみて', 5000); return false; }
+      if (!S.rolls.find(r => r.id === id)) S.rolls.unshift({ id, name: j.name || name, seen: false });
+      S.pendingPaid = null; saveS();
+      return true;
+    } catch (e) { if (!quiet) toast('支払いの確認ができなかった（' + e.message + '）', 5000); return false; }
+  }
+  async function handlePaymentReturn() {
+    const q = new URLSearchParams(location.search);
+    if (q.get('canceled')) { history.replaceState(null, '', APP_URL); S.pendingPaid = null; saveS(); toast('支払いをキャンセルしたよ'); return; }
+    const id = q.get('paid');
+    if (id) {
+      history.replaceState(null, '', APP_URL);
+      const name = (S.pendingPaid && S.pendingPaid.id === id && S.pendingPaid.name) || 'みんなのフィルム';
+      toast('支払いを確認してるよ…', 6000);
+      if (await confirmPaid(id, name)) { toast('🎉 支払い完了！フィルムができたよ', 4000); openRollsHome(); openInvite({ id, name }); }
+      return;
+    }
+    if (S.pendingPaid) { const p = S.pendingPaid; if (await confirmPaid(p.id, p.name, true)) toast(`「${p.name}」の支払いが確認できたよ`); }
+  }
   $('rNick').value = S.nick || '';
   $('rNick').oninput = () => { S.nick = $('rNick').value.trim(); saveS(); };
 
@@ -1158,6 +1240,7 @@
       const developed = ok && i && i.developed;
       card.innerHTML = canister(developed ? '#e9c46a' : (ok && i ? '#ff8a1f' : '#6b625a'), developed ? 'DONE' : 'FILM') + '<div class="finfo"><b></b><div class="fbar"><i></i></div><small></small></div><div class="fbtns"></div>';
       card.querySelector('b').textContent = r.name;
+      if (ok && i && i.plan && i.plan !== 'free') card.querySelector('b').insertAdjacentHTML('beforeend', `<span class="ptag">${i.plan === 'event' ? 'イベント' : '100枚'}</span>`);
       const small = card.querySelector('small'), bar = card.querySelector('.fbar i'), btns = card.querySelector('.fbtns');
       const add = (label, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = label; b.onclick = fn; btns.appendChild(b); };
       if (!ok) { small.textContent = 'オフライン'; card.querySelector('.fbar').remove(); }
@@ -1195,9 +1278,11 @@
   $('rollsClose').onclick = () => { $('rolls').classList.remove('show'); clearInterval(rollsTimer); };
 
   // 現像されたフィルムを見る
-  let rvUrls = [], rvShots = [], rvRoll = null;
+  let rvUrls = [], rvShots = [], rvRoll = null, rvPlan = 'free', bulkIdx = 0;
   async function openRollView(r) {
-    rvShots = []; rvRoll = r;
+    rvShots = []; rvRoll = r; rvPlan = 'free'; bulkIdx = 0;
+    $('bulkBtn').style.display = 'none'; $('bulkBtn').textContent = '全部保存';
+    getRoll(r.id).then(i => { if (i && i.plan && i.plan !== 'free') { rvPlan = i.plan; $('bulkBtn').style.display = ''; } }).catch(() => {});
     if (!r.seen) maybeAskTip();
     $('rvTitle').textContent = '🎞 ' + r.name;
     $('rvGrid').innerHTML = '<div class="empty">現像中…</div>';
@@ -1222,6 +1307,21 @@
     }
   }
   $('rvClose').onclick = () => { $('rollView').classList.remove('show'); rvUrls.forEach(u => URL.revokeObjectURL(u)); rvUrls = []; };
+
+  // 有料フィルムの写真を20枚ずつまとめて保存
+  $('bulkBtn').onclick = async () => {
+    const all = rvShots.slice().sort((a, b) => a.time - b.time);
+    if (!all.length) { toast('写真を読み込み中だよ'); return; }
+    const chunk = all.slice(bulkIdx, bulkIdx + 20);
+    const files = chunk.map((s, i) => new File([s.blob], `film_${String(bulkIdx + i + 1).padStart(3, '0')}.jpg`, { type: 'image/jpeg' }));
+    try {
+      if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files });
+      else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await sleep(250); }
+    } catch (e) { if (e.name === 'AbortError') return; toast('保存できなかった（' + e.name + '）'); return; }
+    bulkIdx += chunk.length;
+    if (bulkIdx >= all.length) { bulkIdx = 0; $('bulkBtn').textContent = '全部保存'; toast(`${all.length}枚ぜんぶ保存したよ`); }
+    else $('bulkBtn').textContent = `続きを保存（${bulkIdx}/${all.length}）`;
+  };
 
   // ---------- ハイライト動画 ----------
   let hlLen = 30, hlRunning = false, hlStop = false, hlSnd = 'both';
@@ -1248,7 +1348,7 @@
       const blob = await makeHighlight(shots, hlLen, rvRoll ? rvRoll.name : 'フィルム', p => {
         $('hlProg').firstElementChild.style.width = Math.round(p * 100) + '%';
         $('hlHint').textContent = `作成中… ${Math.round(p * 100)}%（${hlLen}秒の動画は${hlLen}秒くらいかかるよ）`;
-      }, hlSnd);
+      }, hlSnd, rvPlan !== 'free');
       $('hl').classList.remove('show');
       if (blob) await store({ type: 'video', mime: blob.type, blob }, { immediate: true });
       else toast('やめたよ');
@@ -1256,7 +1356,7 @@
     hlRunning = false; $('hlGo').disabled = false;
   };
 
-  async function makeHighlight(shots, seconds, title, onProgress, sound = 'both') {
+  async function makeHighlight(shots, seconds, title, onProgress, sound = 'both', noLogo = false) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('この端末は動画作成に対応してないみたい');
     // 写真を読み込む（大きすぎると重いので縮める）
     const imgs = [];
@@ -1321,7 +1421,7 @@
         const a = Math.min(1, (t - (total - outro)) / 0.4);
         x.globalAlpha = a;
         center(`${imgs.length} shots`, H / 2 - 40, 40, '#ffd9a8', '"Courier New", monospace', 700);
-        center('Retro-cam', H / 2 + 30, 46, '#fff', 'Georgia, serif', 700);
+        if (!noLogo) center('Retro-cam', H / 2 + 30, 46, '#fff', 'Georgia, serif', 700);
         x.globalAlpha = 1; grain(0.25); return;
       }
       const k = Math.min(imgs.length - 1, Math.floor((t - intro) / per));
@@ -1492,7 +1592,7 @@
       if (!S.rolls.find(r => r.id === id)) S.rolls.unshift({ id, name: info.name, seen: false });
       if (info.developed) { saveS(); toast(`「${info.name}」はもう現像されてるよ！「みんなで」から見てね`, 5000); markBadge(); return; }
       saveS(); activateRoll(id, true);
-      toast(`🎞「${info.name}」に参加したよ！残り${info.total - info.used}枚。撮った写真は現像まで誰にも見えないよ`, 5000);
+      toast(`🎞「${info.name}」に参加したよ！残り${info.total - info.used}枚。撮った写真は現像まで自分にも友達にも見えないよ`, 5000);
     } catch (e) { toast('フィルムに参加できなかった（' + e.message + '）', 5000); }
   }
 
@@ -1804,7 +1904,7 @@
     else { if (recorder && recorder !== 'starting') stopRec(); bursting = false; }
   });
   refreshUI(); updateThumb();
-  joinFromUrl().then(() => { refreshRollBar(); checkDeveloped(); });
+  joinFromUrl().then(handlePaymentReturn).then(() => { refreshRollBar(); checkDeveloped(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
