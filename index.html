@@ -168,6 +168,18 @@
   .a2step .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.1); font-weight: 800; vertical-align: middle; margin: 0 2px; }
   .a2hint { font-size: 12px; color: #8a7d70; line-height: 1.6; margin-bottom: 14px; }
 
+  /* メイン画面の「みんなで」ボタン＋はんこ */
+  .rollfab { position: absolute; right: 10px; top: 10px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 9px 13px 9px 11px; border-radius: 16px; background: rgba(12,10,8,.74); border: 1.5px solid var(--o); color: #fff; font-size: 13px; font-weight: 800; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 4px 16px rgba(255,138,31,.3); }
+  .rollfab.hide { display: none; }
+  .rollfab .can { font-size: 16px; }
+  .hanko { position: absolute; left: -16px; top: -13px; transform: rotate(-14deg); padding: 2px 6px; border: 2px solid #e5332a; border-radius: 7px; background: rgba(255,250,240,.95); color: #e5332a; font-size: 10.5px; font-weight: 900; letter-spacing: .12em; box-shadow: 0 2px 6px rgba(0,0,0,.35); font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; animation: hanko .5s cubic-bezier(.2,1.6,.4,1) both .6s; }
+  @keyframes hanko { from { transform: rotate(-14deg) scale(2.2); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .hanko { animation: none; } }
+  .startroll { position: relative; margin-top: 8px; padding: 12px 18px; border-radius: 16px; background: rgba(255,255,255,.08); border: 1.5px solid var(--o); color: #fff; font-size: 14px; font-weight: 800; }
+  .startroll .hanko { left: auto; right: -18px; top: -14px; transform: rotate(12deg); }
+  @keyframes hanko2 { from { transform: rotate(12deg) scale(2.2); opacity: 0; } }
+  .startroll .hanko { animation-name: hanko2; }
+
   /* 下から出るシート（作成・招待） */
   .sheet { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; }
   .sheet.show { display: flex; }
@@ -259,10 +271,12 @@
       <div class="rollbar" id="rollbar"><span class="lcd" id="rollCount">--</span><span class="rb"><span id="rollbarText"></span><small id="rollbarSub">みんなでフィルム</small></span><button id="rollExit" aria-label="みんなでフィルムをやめる">✕</button></div>
       <div class="rec" id="rec"><span id="recTime">00:00</span></div>
       <div class="zooms" id="zooms"></div>
+      <button class="rollfab" id="rollFab"><span class="hanko">おすすめ</span><span class="can">🎞</span>みんなでフィルム</button>
       <div class="flash" id="flash"></div>
       <div class="start" id="start">
         <div>カメラを使うには許可が必要です</div>
         <button id="startBtn">カメラを起動</button>
+        <button class="startroll" id="startRoll"><span class="hanko">おすすめ</span>🎞 友達とみんなでフィルムを撮る</button>
         <div id="err" class="hint"></div>
       </div>
     </div>
@@ -443,7 +457,8 @@
     setTop('dateBtn', S.date, S.date ? '日付あり' : '日付なし');
     setTop('devBtn', S.dev > 0, DEV[S.dev].label);
     setTop('beautyBtn', S.beauty.smooth + S.beauty.white + S.beauty.slim > 0, '美肌');
-    document.querySelectorAll('.modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === S.mode); if (b.dataset.m === 'roll') b.classList.toggle('new', !S.rollIntro); });
+    document.querySelectorAll('.modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === S.mode); });
+    $('rollFab').classList.toggle('hide', S.mode === 'roll');
     $('shutter').classList.toggle('roll', S.mode === 'roll');
     $('shutter').classList.toggle('video', S.mode === 'video' || !!recorder);
     $('chekiframe').classList.toggle('show', S.filter === 3);
@@ -1363,6 +1378,10 @@
     if (!chunks.length) throw new Error('動画のデータができなかった。もう一回試してみて');
     return new Blob(chunks, { type: (rec.mimeType || mime || 'video/mp4').split(';')[0] });
   }
+
+  $('rollFab').onclick = () => enterRollMode();
+  $('startRoll').onclick = () => openRollsHome();
+  $('rollFab').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
 
   // ---------- ホーム画面に追加の案内 ----------
   const UA = navigator.userAgent;

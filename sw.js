@@ -1,5 +1,5 @@
 // オフラインでも開けるようにアプリのファイルだけ保存しておく
-const CACHE = 'retro-cam-v15';
+const CACHE = 'retro-cam-v16';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
