@@ -147,6 +147,14 @@
   .rnick { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.35); color: #fff; font-size: 16px; font-family: inherit; touch-action: auto; }
   .rnote { display: block; font-size: 11.5px; color: #8a7d70; margin: 6px 4px 0; }
 
+  .support { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,138,31,.16), rgba(233,196,106,.08)); border: 1px solid rgba(255,138,31,.25); margin-top: 18px; text-decoration: none; color: #fff; }
+  .support .cup { font-size: 28px; flex: none; }
+  .support b { display: block; font-size: 14.5px; }
+  .support small { display: block; font-size: 11.5px; color: #c9ab8b; margin-top: 3px; line-height: 1.5; }
+  .support .go { margin-left: auto; flex: none; padding: 8px 12px; border-radius: 16px; background: var(--o); color: #1b1714; font-size: 12.5px; font-weight: 800; }
+  .tipbox { text-align: center; }
+  .tipbox .cup { font-size: 46px; }
+
   /* 下から出るシート（作成・招待） */
   .sheet { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; }
   .sheet.show { display: flex; }
@@ -265,6 +273,7 @@
   <div class="ahead"><h2>アルバム</h2><div style="display:flex;gap:8px"><button class="pill" id="rollsBtn">みんなで</button><button class="pill" id="importBtn">読み込む</button><button class="pill" id="albumClose">閉じる</button></div></div>
   <input type="file" id="fileIn" accept="image/*" style="display:none">
   <div class="grid" id="grid"></div>
+  <a class="support supportLink" target="_blank" rel="noopener" style="margin:10px 4px 0;flex:none"><span class="cup">☕</span><span><b>このアプリを応援する</b><small>気に入ったら応援してね</small></span><span class="go">応援</span></a>
 </div>
 
 <div class="rolls" id="rolls">
@@ -279,6 +288,18 @@
   <div class="rsec" id="rSecShoot"><h3>撮影中のフィルム</h3><div id="rListShoot"></div></div>
   <div class="rsec" id="rSecDev"><h3>現像されたフィルム</h3><div id="rListDev"></div></div>
   <div class="rsec"><h3>あなたの名前</h3><input class="rnick" id="rNick" maxlength="20" placeholder="例：ぎゆう"><span class="rnote">写真に「📷 名前」って出るよ。空でもOK</span></div>
+  <a class="support supportLink" target="_blank" rel="noopener"><span class="cup">☕</span><span><b>このアプリを応援する</b><small>ひとりで作ってるアプリだよ。気に入ったら応援してもらえるとうれしい！</small></span><span class="go">応援</span></a>
+</div>
+
+<div class="sheet" id="tipSheet">
+  <div class="sheetbox tipbox">
+    <div class="grab"></div>
+    <div class="cup">☕</div>
+    <h3>現像、楽しかった？</h3>
+    <p style="font-size:13px;color:#c9ab8b;line-height:1.7;margin:8px 0 18px">このアプリはひとりで作ってるよ。<br>気に入ってもらえたら、応援してもらえるとすごくうれしい！</p>
+    <a class="bigbtn supportLink" target="_blank" rel="noopener" style="text-decoration:none" id="tipGo">☕ 応援する</a>
+    <button class="textbtn" id="tipLater">また今度</button>
+  </div>
 </div>
 
 <div class="sheet" id="rSheet">
@@ -1124,6 +1145,7 @@
   let rvUrls = [], rvShots = [], rvRoll = null;
   async function openRollView(r) {
     rvShots = []; rvRoll = r;
+    if (!r.seen) maybeAskTip();
     $('rvTitle').textContent = '🎞 ' + r.name;
     $('rvGrid').innerHTML = '<div class="empty">現像中…</div>';
     $('rollView').classList.add('show');
@@ -1308,6 +1330,20 @@
     if (!chunks.length) throw new Error('動画のデータができなかった。もう一回試してみて');
     return new Blob(chunks, { type: (rec.mimeType || mime || 'video/mp4').split(';')[0] });
   }
+
+  // ---------- 応援ボタン ----------
+  const SUPPORT_URL = 'https://ofuse.me/043ede2b';
+  document.querySelectorAll('.supportLink').forEach(a => a.href = SUPPORT_URL);
+  // 現像したフィルムを初めて見たときに、たまにだけ出す（1週間に1回まで）
+  function maybeAskTip() {
+    const last = S.tipAt || 0;
+    if (Date.now() - last < 7 * 864e5) return;
+    S.tipAt = Date.now(); saveS();
+    setTimeout(() => $('tipSheet').classList.add('show'), 2500);
+  }
+  $('tipLater').onclick = () => $('tipSheet').classList.remove('show');
+  $('tipGo').addEventListener('click', () => setTimeout(() => $('tipSheet').classList.remove('show'), 300));
+  $('tipSheet').onclick = e => { if (e.target.id === 'tipSheet') $('tipSheet').classList.remove('show'); };
 
   // 現像されたら知らせる
   function markBadge() { $('thumb').classList.add('badge-dot'); }
