@@ -47,7 +47,7 @@
   .whiteout { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; }
   .whiteout.go { opacity: 1; }
 
-  .zooms { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; padding: 4px; border-radius: 30px; background: rgba(0,0,0,.3); }
+  .zooms { position: absolute; left: 50%; bottom: calc(4.5% + 9vmin); transform: translateX(-50%); display: flex; gap: 6px; padding: 4px; border-radius: 30px; background: rgba(0,0,0,.3); }
   .zooms button { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.45); font-size: 12px; font-weight: 700; color: #fff; }
   .zooms button.on { color: var(--y); width: 42px; height: 42px; margin: -3px 0; font-size: 13px; }
 
@@ -98,7 +98,8 @@
   .shutter.video i { background: #ff3b30; }
   .shutter.recording i { background: #ff3b30; width: 30px; height: 30px; border-radius: 7px; }
 
-  .rollbar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: none; align-items: center; gap: 8px; background: rgba(255,138,31,.92); color: #1b1714; padding: 5px 6px 5px 12px; border-radius: 16px; font-size: 13px; font-weight: 800; z-index: 3; white-space: nowrap; }
+  .rollbar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: none; align-items: center; gap: 8px; background: rgba(255,138,31,.92); color: #1b1714; padding: 5px 6px 5px 12px; border-radius: 16px; font-size: 13px; font-weight: 800; z-index: 3; white-space: nowrap; max-width: 92%; }
+  #rollbarText { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .rollbar.show { display: flex; }
   .rollbar button { width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.25); color: #fff; font-size: 12px; }
   .badge-dot { position: relative; }
@@ -118,6 +119,16 @@
   .pill.sm { padding: 7px 11px; font-size: 12px; }
   .pill.on { background: var(--o); color: #1b1714; }
   .tile .who { position: absolute; left: 4px; bottom: 4px; font-size: 10px; background: rgba(0,0,0,.6); padding: 2px 5px; border-radius: 4px; }
+  .hl { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: none; align-items: center; justify-content: center; z-index: 44; padding: 20px; }
+  .hl.show { display: flex; }
+  .hlbox { width: min(100%, 360px); background: #1a1a1a; border-radius: 16px; padding: 18px; }
+  .hlbox h3 { margin: 0 0 4px; font-size: 17px; }
+  .hlbox p { margin: 0 0 14px; font-size: 12px; color: #aaa; line-height: 1.5; }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .seg button { padding: 11px 0; border-radius: 10px; background: #2a2a2a; font-size: 14px; font-weight: 700; }
+  .seg button.on { background: var(--o); color: #1b1714; }
+  .hlprog { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin: 14px 0 6px; display: none; }
+  .hlprog i { display: block; height: 100%; width: 0; background: var(--o); }
   .toast { left: 50%; top: calc(env(safe-area-inset-top) + 60px); transform: translateX(-50%); background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; text-align: center; max-width: 90vw; }
   .toast.show { opacity: 1; }
 
@@ -125,7 +136,10 @@
   .album, .viewer { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 40; padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 12px); touch-action: pan-y; }
   .album.show, .viewer.show { display: flex; }
   .ahead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
-  .ahead h2 { margin: 0; font-size: 20px; }
+  .ahead { gap: 8px; }
+  .ahead h2 { margin: 0; font-size: 19px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ahead > div, .ahead > button { flex: none; }
+  .ahead .pill { padding: 8px 12px; font-size: 13px; }
   .pill { padding: 10px 16px; border-radius: 22px; font-size: 14px; font-weight: 700; background: #2a2a2a; color: #fff; white-space: nowrap; }
   .pill.main { background: #0a84ff; }
   .pill.danger { color: #ff453a; }
@@ -138,7 +152,8 @@
   .empty { grid-column: 1 / -1; text-align: center; color: #888; padding: 40px 0; font-size: 14px; }
   .vbody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .vbody img, .vbody video { max-width: 100%; max-height: 100%; }
-  .vbtns { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  .vbtns .pill { padding: 10px 13px; }
+  .vbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -218,8 +233,19 @@
 </div>
 
 <div class="album" id="rollView" style="z-index:43">
-  <div class="ahead"><h2 id="rvTitle"></h2><button class="pill" id="rvClose">閉じる</button></div>
+  <div class="ahead"><h2 id="rvTitle"></h2><div style="display:flex;gap:8px"><button class="pill main" id="hlBtn">ハイライト動画</button><button class="pill" id="rvClose">閉じる</button></div></div>
   <div class="grid" id="rvGrid"></div>
+</div>
+
+<div class="hl" id="hl">
+  <div class="hlbox">
+    <h3>ハイライト動画を作る</h3>
+    <p>撮った時間の順番に、フィルムがパラパラ流れる縦長の動画になるよ。リールやTikTokにそのまま使える。</p>
+    <div class="seg" id="hlLen"><button data-s="15">15秒</button><button data-s="30" class="on">30秒</button><button data-s="60">60秒</button><button data-s="90">90秒</button></div>
+    <div class="hlprog" id="hlProg"><i></i></div>
+    <div class="hint" id="hlHint" style="text-align:left"></div>
+    <div class="rrow" style="justify-content:flex-end"><button class="pill" id="hlCancel">やめる</button><button class="pill main" id="hlGo">作る</button></div>
+  </div>
 </div>
 
 <div class="viewer" id="viewer">
@@ -829,8 +855,9 @@
   $('rollsClose').onclick = () => $('rolls').classList.remove('show');
 
   // 現像されたフィルムを見る
-  let rvUrls = [];
+  let rvUrls = [], rvShots = [], rvRoll = null;
   async function openRollView(r) {
+    rvShots = []; rvRoll = r;
     $('rvTitle').textContent = '🎞 ' + r.name;
     $('rvGrid').innerHTML = '<div class="empty">現像中…</div>';
     $('rollView').classList.add('show');
@@ -848,11 +875,163 @@
         if (!blob) return;
         const u = URL.createObjectURL(blob); rvUrls.push(u);
         b.firstChild.src = u;
+        rvShots.push({ blob, time: new Date(s.created_at), author: s.author || '' });
         b.onclick = () => openViewer({ type: 'photo', mime: 'image/jpeg', blob, id: null, createdAt: new Date(s.created_at).getTime() });
       });
     }
   }
   $('rvClose').onclick = () => { $('rollView').classList.remove('show'); rvUrls.forEach(u => URL.revokeObjectURL(u)); rvUrls = []; };
+
+  // ---------- ハイライト動画 ----------
+  let hlLen = 30, hlRunning = false, hlStop = false;
+  $('hlLen').onclick = e => { const b = e.target.closest('button'); if (!b || hlRunning) return; hlLen = Number(b.dataset.s); [...$('hlLen').children].forEach(x => x.classList.toggle('on', x === b)); };
+  $('hlBtn').onclick = () => {
+    if (!rvShots.length) { toast('写真を読み込み中だよ。少し待ってね'); return; }
+    $('hlHint').textContent = `${rvShots.length}枚の写真から作るよ。作ってる間は画面を開いたままにしてね`;
+    $('hlProg').style.display = 'none'; $('hlGo').disabled = false;
+    $('hl').classList.add('show');
+  };
+  $('hlCancel').onclick = () => { if (hlRunning) hlStop = true; else $('hl').classList.remove('show'); };
+  $('hlGo').onclick = async () => {
+    if (hlRunning) return;
+    hlRunning = true; hlStop = false; $('hlGo').disabled = true;
+    $('hlProg').style.display = 'block';
+    try {
+      const shots = rvShots.slice().sort((a, b) => a.time - b.time);
+      const blob = await makeHighlight(shots, hlLen, rvRoll ? rvRoll.name : 'フィルム', p => {
+        $('hlProg').firstElementChild.style.width = Math.round(p * 100) + '%';
+        $('hlHint').textContent = `作成中… ${Math.round(p * 100)}%（${hlLen}秒の動画は${hlLen}秒くらいかかるよ）`;
+      });
+      $('hl').classList.remove('show');
+      if (blob) await store({ type: 'video', mime: blob.type, blob }, { immediate: true });
+      else toast('やめたよ');
+    } catch (e) { toast('作れなかった（' + (e.message || e.name) + '）', 5000); }
+    hlRunning = false; $('hlGo').disabled = false;
+  };
+
+  async function makeHighlight(shots, seconds, title, onProgress) {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('この端末は動画作成に対応してないみたい');
+    // 写真を読み込む（大きすぎると重いので縮める）
+    const imgs = [];
+    for (const s of shots) {
+      const url = URL.createObjectURL(s.blob);
+      try { const im = new Image(); im.src = url; await im.decode(); imgs.push({ im, time: s.time, author: s.author }); } catch (e) {}
+      URL.revokeObjectURL(url);
+    }
+    if (!imgs.length) throw new Error('写真がないよ');
+    const W = 720, H = 1280, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const vs = c.captureStream(30);
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') await actx.resume();
+    const dest = actx.createMediaStreamDestination();
+    dest.stream.getAudioTracks().forEach(t => vs.addTrack(t));
+    const snd = (vol = 0.5) => {
+      const len = actx.sampleRate * 0.07, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * vol;
+      const s = actx.createBufferSource(); s.buffer = b; s.connect(dest); s.start();
+    };
+    // 小さく流れる映写機の音
+    const hum = actx.createOscillator(), hg = actx.createGain(); hum.type = 'sawtooth'; hum.frequency.value = 24; hg.gain.value = 0.012; hum.connect(hg); hg.connect(dest); hum.start();
+
+    const mime = pickMime();
+    const chunks = [];
+    const rec = new MediaRecorder(vs, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : undefined);
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise(r => rec.onstop = r);
+
+    // タイムライン：タイトル → 写真（時間が変わったら時刻の章） → エンド
+    const intro = 1.6, outro = 1.6;
+    const per = Math.max(0.35, (seconds - intro - outro) / imgs.length);
+    const total = intro + outro + per * imgs.length;
+    const hh = d => `${d.getHours()}:${pad(d.getMinutes())}`;
+    const day = imgs[0].time;
+    const dayText = `${day.getFullYear()}.${pad(day.getMonth() + 1)}.${pad(day.getDate())}`;
+
+    function grain(a) {
+      for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * a})`; x.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+      if (Math.random() < 0.3) { x.fillStyle = `rgba(255,255,255,${a * 0.6})`; x.fillRect(Math.random() * W, 0, 1, H); }
+    }
+    function sprockets(off) {
+      x.fillStyle = '#0d0b09'; x.fillRect(0, 0, 56, H); x.fillRect(W - 56, 0, 56, H);
+      x.fillStyle = '#2b2520';
+      for (let y = -60 + (off % 60); y < H; y += 60) { x.fillRect(16, y, 24, 34); x.fillRect(W - 40, y, 24, 34); }
+    }
+    function center(text, y, size, color, font = '-apple-system, sans-serif', weight = 800) {
+      x.font = `${weight} ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; x.fillText(text, W / 2, y);
+    }
+    function drawFrame(t) {
+      x.fillStyle = '#16120f'; x.fillRect(0, 0, W, H);
+      const flick = 0.94 + Math.random() * 0.06;
+      if (t < intro) {
+        sprockets(t * 300);
+        const a = Math.min(1, t / 0.4);
+        x.globalAlpha = a;
+        center('🎞', H / 2 - 120, 70, '#fff');
+        center(title, H / 2, 54, '#ffd9a8');
+        center(dayText, H / 2 + 70, 30, '#ff8a1f', '"Courier New", monospace', 700);
+        x.globalAlpha = 1; grain(0.25); return;
+      }
+      if (t >= total - outro) {
+        sprockets(t * 300);
+        const a = Math.min(1, (t - (total - outro)) / 0.4);
+        x.globalAlpha = a;
+        center(`${imgs.length} shots`, H / 2 - 40, 40, '#ffd9a8', '"Courier New", monospace', 700);
+        center('Retro-cam', H / 2 + 30, 46, '#fff', 'Georgia, serif', 700);
+        x.globalAlpha = 1; grain(0.25); return;
+      }
+      const k = Math.min(imgs.length - 1, Math.floor((t - intro) / per));
+      const lt = (t - intro) - k * per, p = lt / per;
+      const it = imgs[k];
+      sprockets((t - intro) * 900);
+      // 写真（少しずつズーム）
+      const fw = W - 150, fh = Math.round(fw * 4 / 3), fx = 75, fy = (H - fh) / 2 - 30;
+      const iw = it.im.naturalWidth, ih = it.im.naturalHeight, z = 1 + 0.07 * p;
+      const sc = Math.max(fw / iw, fh / ih) * z, dw = iw * sc, dh = ih * sc;
+      x.save(); x.beginPath(); x.rect(fx, fy, fw, fh); x.clip();
+      x.drawImage(it.im, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh);
+      x.fillStyle = `rgba(0,0,0,${1 - flick})`; x.fillRect(fx, fy, fw, fh);
+      x.restore();
+      // 切り替わりの光
+      if (lt < 0.12) { x.fillStyle = `rgba(255,248,235,${(1 - lt / 0.12) * 0.85})`; x.fillRect(0, 0, W, H); }
+      if (p > 0.82 && k < imgs.length - 1) {
+        const g = x.createRadialGradient(W * 0.1, H * 0.4, 10, W * 0.1, H * 0.4, W);
+        g.addColorStop(0, `rgba(255,120,30,${(p - 0.82) * 3})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+        x.fillStyle = g; x.fillRect(0, 0, W, H);
+      }
+      // 時刻と撮った人
+      const newHour = k === 0 || imgs[k - 1].time.getHours() !== it.time.getHours();
+      if (newHour && lt < Math.min(0.9, per * 0.8)) {
+        x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, fy - 110, W, 80);
+        center(`${it.time.getHours()}:00`, fy - 70, 44, '#fff', '"Courier New", monospace', 700);
+      }
+      x.font = '700 34px "Courier New", monospace'; x.textAlign = 'right'; x.textBaseline = 'bottom';
+      x.fillStyle = '#ff8a1f'; x.shadowColor = 'rgba(255,120,20,.9)'; x.shadowBlur = 12;
+      x.fillText(hh(it.time), fx + fw - 22, fy + fh - 18); x.shadowBlur = 0;
+      if (it.author) { x.textAlign = 'left'; x.font = '700 26px -apple-system, sans-serif'; x.fillStyle = '#ddd'; x.fillText('📷 ' + it.author, fx, fy + fh + 50); }
+      center(`${k + 1} / ${imgs.length}`, fy + fh + 100, 24, '#8a7d70', '"Courier New", monospace', 700);
+      grain(0.18);
+    }
+
+    drawFrame(0); rec.start(500);
+    const t0 = performance.now(); let lastK = -1;
+    await new Promise(resolve => {
+      function step() {
+        const t = (performance.now() - t0) / 1000;
+        if (hlStop || t >= total) { resolve(); return; }
+        const k = t < intro ? -1 : Math.floor((t - intro) / per);
+        if (k !== lastK && k >= 0 && k < imgs.length) { snd(0.55); lastK = k; }
+        drawFrame(t); onProgress(t / total);
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+    rec.stop(); hum.stop();
+    await done;
+    vs.getTracks().forEach(t => t.stop());
+    if (hlStop) return null;
+    return new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' });
+  }
 
   // 現像されたら知らせる
   function markBadge() { $('thumb').classList.add('badge-dot'); }
