@@ -329,12 +329,12 @@
   <div class="hero">
     <div id="heroCan"></div>
     <h2>1本のフィルムを、<br>みんなで撮ろう。</h2>
-    <p>撮った写真は現像まで、自分にも友達にも見えない。<br>決めた時間に、全員いっせいに現像。</p>
+    <p>撮った写真は公開まで、自分にも友達にも見えない。<br>決めた時間に、全員の写真がいっせいに公開。</p>
     <button class="bigbtn" id="rNew">＋ 新しいフィルムを作る</button>
-    <div class="steps"><span><b>1</b>作る</span><span><b>2</b>招待</span><span><b>3</b>みんなで撮る</span><span><b>4</b>いっせいに現像</span></div>
+    <div class="steps"><span><b>1</b>作る</span><span><b>2</b>招待</span><span><b>3</b>みんなで撮る</span><span><b>4</b>いっせいに公開</span></div>
   </div>
   <div class="rsec" id="rSecShoot"><h3>撮影中のフィルム</h3><div id="rListShoot"></div></div>
-  <div class="rsec" id="rSecDev"><h3>現像されたフィルム</h3><div id="rListDev"></div></div>
+  <div class="rsec" id="rSecDev"><h3>公開されたフィルム</h3><div id="rListDev"></div></div>
   <div class="rsec"><h3>あなたの名前</h3><input class="rnick" id="rNick" maxlength="20" placeholder="例：ぎゆう"><span class="rnote">写真に「📷 名前」って出るよ。空でもOK</span></div>
   <span class="legalnote" style="margin-top:16px"><a href="legal.html#terms" target="_blank">利用規約</a> ・ <a href="legal.html#privacy" target="_blank">プライバシーポリシー</a> ・ <a href="legal.html#tokusho" target="_blank">特定商取引法に基づく表記</a></span>
   <button class="support a2open" style="width:100%;text-align:left"><span class="cup">📲</span><span><b>ホーム画面に追加する</b><small>アプリみたいにワンタップで開けるよ</small></span><span class="go">やり方</span></button>
@@ -345,7 +345,7 @@
   <div class="sheetbox tipbox">
     <div class="grab"></div>
     <div class="cup">☕</div>
-    <h3>現像、楽しかった？</h3>
+    <h3>写真公開、楽しかった？</h3>
     <p style="font-size:13px;color:#c9ab8b;line-height:1.7;margin:8px 0 18px">このアプリはひとりで作ってるよ。<br>気に入ってもらえたら、応援してもらえるとすごくうれしい！</p>
     <a class="bigbtn supportLink" target="_blank" rel="noopener" style="text-decoration:none" id="tipGo">☕ 応援する</a>
     <button class="textbtn" id="tipLater">また今度</button>
@@ -370,9 +370,9 @@
     <div class="chips" id="rTotalChips"><button data-v="12">12枚</button><button data-v="27" class="on">27枚</button></div></div>
     <div id="rFrameWrap" style="display:none"><label>白フチに入れる文字（イベント名など）</label>
     <input class="rnick" id="rFrame" maxlength="30" placeholder="例：〇〇高校 3年2組 同窓会 2027"></div>
-    <label>現像のタイミング</label>
+    <label>写真公開のタイミング</label>
     <div class="chips" id="rDevChips"><button data-v="h1">1時間後</button><button data-v="tonight">今夜22時</button><button data-v="morning" class="on">明日の朝8時</button><button data-v="d3">3日後</button><button data-v="d7">1週間後</button></div>
-    <span class="rnote" style="margin:10px 2px 16px">撮り切ったら、その時点で現像されるよ</span>
+    <span class="rnote" style="margin:10px 2px 16px">撮り切ったら、その時点で公開されるよ</span>
     <div id="rCodeWrap" style="display:none">
       <button class="textbtn" id="rCodeToggle" style="margin:0 0 8px">🎟 招待コードを持ってる？</button>
       <div id="rCodeBox" style="display:none"><label>招待コード</label>
@@ -522,7 +522,7 @@
   $('flashBtn').onclick = () => { S.flash = !S.flash; saveS(); refreshUI(); };
   $('timerBtn').onclick = () => { S.timer = (S.timer + 1) % TIMERS.length; saveS(); refreshUI(); };
   $('dateBtn').onclick = () => { S.date = !S.date; saveS(); refreshUI(); };
-  $('devBtn').onclick = () => { S.dev = (S.dev + 1) % DEV.length; saveS(); refreshUI(); toast(S.dev ? `撮った写真は${S.dev === 2 ? '翌朝8時' : '1時間後'}に現像されるよ` : '撮ったらすぐ見れるよ'); };
+  $('devBtn').onclick = () => { S.dev = (S.dev + 1) % DEV.length; saveS(); refreshUI(); toast(S.dev ? `撮った写真は${S.dev === 2 ? '翌朝8時' : '1時間後'}に見れるようになるよ` : '撮ったらすぐ見れるよ'); };
   document.querySelectorAll('.modes button').forEach(b => b.onclick = () => {
     if (recorder || bursting) return;
     if (b.dataset.m === 'roll') { enterRollMode(); return; }
@@ -1053,7 +1053,7 @@
     S.activeRoll = id; S.lastRoll = id; S.mode = 'roll'; saveS();
     refreshUI(); refreshRollBar();
     const r = activeRoll();
-    if (!quiet && r) toast(`🎞「${r.name}」で撮るよ。撮った写真は現像まで自分にも友達にも見えない`, 3500);
+    if (!quiet && r) toast(`🎞「${r.name}」で撮るよ。撮った写真は公開まで自分にも友達にも見えない`, 3500);
   }
   function deactivateRoll(keepLast) {
     if (S.activeRoll && keepLast) S.lastRoll = S.activeRoll;
@@ -1077,9 +1077,9 @@
     try {
       rollInfo = await getRoll(a.id);
       if (!rollInfo) { removeRoll(a.id); toast('このフィルムは期限切れみたい'); return; }
-      if (rollInfo.developed) { deactivateRoll(false); toast(`🎞「${a.name}」が現像されたよ！「みんなで」から見てね`, 4000); markBadge(); return; }
+      if (rollInfo.developed) { deactivateRoll(false); toast(`🎞「${a.name}」の写真が公開されたよ！「みんなで」から見てね`, 4000); markBadge(); return; }
       $('rollCount').textContent = rollInfo.total - rollInfo.used;
-      $('rollbarSub').textContent = '現像まで' + fmtLeft(new Date(rollInfo.develop_at) - Date.now());
+      $('rollbarSub').textContent = '写真公開まで' + fmtLeft(new Date(rollInfo.develop_at) - Date.now());
     } catch (e) { $('rollCount').textContent = '--'; $('rollbarSub').textContent = 'オフライン'; }
   }
   function removeRoll(id) {
@@ -1109,7 +1109,7 @@
       const up = await fetch(`${SB_URL}/storage/v1/object/rolls/${path}`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'image/jpeg' }, SBH), body: blob });
       if (!up.ok) throw new Error(up.status === 400 || up.status === 403 ? 'フィルムがもう終わってるかも' : 'HTTP ' + up.status);
       const left = await rpc('add_shot', { p_roll: a.id, p_path: path, p_author: S.nick || '', p_filter: S.filter });
-      if (left <= 0) { toast(`撮り切った！「${a.name}」をみんなで現像するよ🎞`, 4000); deactivateRoll(false); markBadge(); }
+      if (left <= 0) { toast(`撮り切った！「${a.name}」の写真をみんなに公開するよ🎞`, 4000); deactivateRoll(false); markBadge(); }
       else { toast(`🎞 フィルムに撮ったよ。残り${left}枚`); $('rollCount').textContent = left; }
       refreshRollBar();
     } catch (e) { toast('フィルムに送れなかった（' + e.message + '）', 5000); refreshRollBar(); }
@@ -1137,7 +1137,7 @@
   }
   let invRoll = null;
   const inviteUrl = r => `${APP_URL}?roll=${r.id}`;
-  const inviteText = r => `🎞「${r.name}」のフィルムに一緒に撮ろう！現像されるまで誰が何を撮ったか分からないよ`;
+  const inviteText = r => `🎞「${r.name}」のフィルムに一緒に撮ろう！写真が公開されるまで誰が何を撮ったか分からないよ`;
   async function openInvite(r) {
     invRoll = r;
     $('invName').textContent = '🎞 ' + r.name;
@@ -1278,12 +1278,12 @@
       if (!ok) { small.textContent = 'オフライン'; card.querySelector('.fbar').remove(); }
       else if (!i) { small.textContent = '期限切れ（30日たったフィルム）'; card.querySelector('.fbar').remove(); }
       else if (developed) {
-        small.textContent = `現像できたよ！ ${i.used}枚`; bar.style.width = '100%';
+        small.textContent = `写真公開！ ${i.used}枚`; bar.style.width = '100%';
         add('見る', 'pill sm main', () => openRollView(r));
       } else {
         const on = S.activeRoll === r.id; card.classList.toggle('on', on);
         bar.style.width = Math.round(i.used / i.total * 100) + '%';
-        small.textContent = `残り${i.total - i.used}枚 ・ 現像まで${fmtLeft(new Date(i.develop_at) - Date.now())}`;
+        small.textContent = `残り${i.total - i.used}枚 ・ 公開まで${fmtLeft(new Date(i.develop_at) - Date.now())}`;
         add(on ? '撮影中' : '撮る', 'pill sm main', () => { closeRolls(); activateRoll(r.id, on); });
         add('招待', 'pill sm', () => openInvite(r));
       }
@@ -1317,7 +1317,7 @@
     getRoll(r.id).then(i => { if (i && i.plan && i.plan !== 'free') { rvPlan = i.plan; $('bulkBtn').style.display = ''; } }).catch(() => {});
     if (!r.seen) maybeAskTip();
     $('rvTitle').textContent = '🎞 ' + r.name;
-    $('rvGrid').innerHTML = '<div class="empty">現像中…</div>';
+    $('rvGrid').innerHTML = '<div class="empty">読み込み中…</div>';
     $('rollView').classList.add('show');
     r.seen = true; saveS();
     let list = [];
@@ -1609,7 +1609,7 @@
   async function checkDeveloped() {
     for (const r of S.rolls) {
       if (r.seen) continue;
-      try { const i = await getRoll(r.id); if (i && i.developed) { markBadge(); toast(`🎞「${r.name}」が現像されたよ！「みんなで」から見てね`, 5000); } } catch (e) {}
+      try { const i = await getRoll(r.id); if (i && i.developed) { markBadge(); toast(`🎞「${r.name}」の写真が公開されたよ！「みんなで」から見てね`, 5000); } } catch (e) {}
     }
   }
 
@@ -1622,9 +1622,9 @@
       const info = await getRoll(id);
       if (!info) { toast('このフィルムは見つからなかった（期限切れかも）', 4000); return; }
       if (!S.rolls.find(r => r.id === id)) S.rolls.unshift({ id, name: info.name, seen: false });
-      if (info.developed) { saveS(); toast(`「${info.name}」はもう現像されてるよ！「みんなで」から見てね`, 5000); markBadge(); return; }
+      if (info.developed) { saveS(); toast(`「${info.name}」の写真はもう公開されてるよ！「みんなで」から見てね`, 5000); markBadge(); return; }
       saveS(); activateRoll(id, true);
-      toast(`🎞「${info.name}」に参加したよ！残り${info.total - info.used}枚。撮った写真は現像まで自分にも友達にも見えないよ`, 5000);
+      toast(`🎞「${info.name}」に参加したよ！残り${info.total - info.used}枚。撮った写真は公開まで自分にも友達にも見えないよ`, 5000);
     } catch (e) { toast('フィルムに参加できなかった（' + e.message + '）', 5000); }
   }
 
@@ -1650,7 +1650,7 @@
       await sleep(90);
     }
     bursting = false; el.classList.remove('show');
-    if (n) { toast(S.dev ? `${n}枚撮って現像に出したよ` : `${n}枚撮ったよ`); setTimeout(updateThumb, 600); }
+    if (n) { toast(S.dev ? `${n}枚撮ったよ。見れるようになるまで待ってね` : `${n}枚撮ったよ`); setTimeout(updateThumb, 600); }
   }
 
   // ---------- 動画 ----------
@@ -1762,7 +1762,7 @@
     if (opt.silent) return;
     if ($('album').classList.contains('show')) renderAlbum();
     if (rec.developAt <= Date.now() || rec.id === null) { lastShot = rec; updateThumb(); openViewer(rec); }
-    else { updateThumb(); toast(`現像に出したよ！${fmtWait(rec.developAt - Date.now())}に見れるよ`); }
+    else { updateThumb(); toast(`撮ったよ！${fmtWait(rec.developAt - Date.now())}に見れるよ`); }
   }
 
   function fmtWait(ms) {
@@ -1799,9 +1799,9 @@
       const b = document.createElement('button');
       if (r.developAt > now) {
         b.className = 'tile dev';
-        b.innerHTML = '<b>🎞</b><span>現像中</span><span></span>';
+        b.innerHTML = '<b>🎞</b><span>お楽しみ中</span><span></span>';
         b.lastChild.textContent = 'あと' + fmtWait(r.developAt - now).replace('後', '');
-        b.onclick = () => toast('まだ現像中だよ。もう少し待ってね');
+        b.onclick = () => toast('まだ見れないよ。もう少し待ってね');
       } else {
         b.className = 'tile';
         const u = URL.createObjectURL(blobOf(r)); urls.push(u);
