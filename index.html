@@ -155,6 +155,19 @@
   .tipbox { text-align: center; }
   .tipbox .cup { font-size: 46px; }
 
+  .a2bar { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 54px); z-index: 30; display: none; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; background: rgba(28,24,20,.96); border: 1px solid rgba(255,138,31,.35); box-shadow: 0 10px 30px rgba(0,0,0,.5); max-width: 520px; margin: 0 auto; }
+  .a2bar.show { display: flex; animation: up .3s ease-out; }
+  .a2bar .ic { width: 38px; height: 38px; border-radius: 10px; flex: none; background: url(icon-192.png) center/cover; }
+  .a2bar b { display: block; font-size: 13.5px; }
+  .a2bar small { display: block; font-size: 11px; color: #c9ab8b; margin-top: 2px; }
+  .a2bar .go { margin-left: auto; flex: none; padding: 8px 12px; border-radius: 14px; background: var(--o); color: #1b1714; font-size: 12.5px; font-weight: 800; }
+  .a2bar .x { flex: none; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.1); font-size: 12px; }
+  .a2steps { text-align: left; margin: 14px 0 18px; }
+  .a2step { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.06); margin-bottom: 8px; font-size: 14px; line-height: 1.5; }
+  .a2step .n { width: 26px; height: 26px; border-radius: 50%; background: var(--o); color: #1b1714; font-weight: 900; display: flex; align-items: center; justify-content: center; flex: none; font-size: 13px; }
+  .a2step .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.1); font-weight: 800; vertical-align: middle; margin: 0 2px; }
+  .a2hint { font-size: 12px; color: #8a7d70; line-height: 1.6; margin-bottom: 14px; }
+
   /* 下から出るシート（作成・招待） */
   .sheet { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; }
   .sheet.show { display: flex; }
@@ -273,6 +286,7 @@
   <div class="ahead"><h2>アルバム</h2><div style="display:flex;gap:8px"><button class="pill" id="rollsBtn">みんなで</button><button class="pill" id="importBtn">読み込む</button><button class="pill" id="albumClose">閉じる</button></div></div>
   <input type="file" id="fileIn" accept="image/*" style="display:none">
   <div class="grid" id="grid"></div>
+  <button class="support a2open" style="margin:10px 4px 0;flex:none;width:calc(100% - 8px);text-align:left"><span class="cup">📲</span><span><b>ホーム画面に追加する</b><small>アプリみたいにワンタップで開けるようになるよ</small></span><span class="go">やり方</span></button>
   <a class="support supportLink" target="_blank" rel="noopener" style="margin:10px 4px 0;flex:none"><span class="cup">☕</span><span><b>このアプリを応援する</b><small>気に入ったら応援してね</small></span><span class="go">応援</span></a>
 </div>
 
@@ -288,6 +302,7 @@
   <div class="rsec" id="rSecShoot"><h3>撮影中のフィルム</h3><div id="rListShoot"></div></div>
   <div class="rsec" id="rSecDev"><h3>現像されたフィルム</h3><div id="rListDev"></div></div>
   <div class="rsec"><h3>あなたの名前</h3><input class="rnick" id="rNick" maxlength="20" placeholder="例：ぎゆう"><span class="rnote">写真に「📷 名前」って出るよ。空でもOK</span></div>
+  <button class="support a2open" style="width:100%;text-align:left"><span class="cup">📲</span><span><b>ホーム画面に追加する</b><small>アプリみたいにワンタップで開けるよ</small></span><span class="go">やり方</span></button>
   <a class="support supportLink" target="_blank" rel="noopener"><span class="cup">☕</span><span><b>このアプリを応援する</b><small>ひとりで作ってるアプリだよ。気に入ったら応援してもらえるとうれしい！</small></span><span class="go">応援</span></a>
 </div>
 
@@ -367,6 +382,24 @@
   <div class="etoggles"><button id="eDate">日付</button><button id="eFlash">フラッシュ風</button><button id="eBeauty">ビューティー</button></div>
   <div class="bpanel ebeauty" id="ebpanel"></div>
   <div class="filters" id="eFilters"></div>
+</div>
+
+<div class="a2bar" id="a2bar">
+  <span class="ic"></span>
+  <span style="min-width:0"><b id="a2barTitle">ホーム画面に追加しよう</b><small id="a2barSub">アプリみたいにすぐ開けるよ</small></span>
+  <button class="go" id="a2barGo">やり方</button>
+  <button class="x" id="a2barX" aria-label="閉じる">✕</button>
+</div>
+
+<div class="sheet" id="a2Sheet">
+  <div class="sheetbox center">
+    <div class="grab"></div>
+    <h3 id="a2Title">ホーム画面に追加する</h3>
+    <div class="a2steps" id="a2Steps"></div>
+    <div class="a2hint" id="a2Hint"></div>
+    <button class="bigbtn" id="a2Ok">わかった</button>
+    <button class="textbtn" id="a2Never">もう表示しない</button>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1330,6 +1363,77 @@
     if (!chunks.length) throw new Error('動画のデータができなかった。もう一回試してみて');
     return new Blob(chunks, { type: (rec.mimeType || mime || 'video/mp4').split(';')[0] });
   }
+
+  // ---------- ホーム画面に追加の案内 ----------
+  const UA = navigator.userAgent;
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inApp = /Line\/|FBAN|FBAV|Instagram|TikTok|musical_ly|Twitter/i.test(UA);
+  const isIOSSafari = isIOS && !inApp && !/CriOS|FxiOS|EdgiOS|GSA\//.test(UA);
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
+  window.addEventListener('appinstalled', () => { S.a2Never = true; saveS(); $('a2bar').classList.remove('show'); toast('ホーム画面に追加できたよ！'); });
+
+  const SHARE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>', ADD_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  function a2Content() {
+    const step = (n, html) => `<div class="a2step"><span class="n">${n}</span><span>${html}</span></div>`;
+    if (inApp) return {
+      title: 'ブラウザで開いてね',
+      steps: step(1, 'LINEやインスタの中で開いてると、カメラがうまく動かないことがあるよ') +
+             step(2, isIOS ? '右下か右上の <span class="chip">…</span> や <span class="chip">' + SHARE_ICON + '</span> をタップ' : '右上の <span class="chip">⋮</span> をタップ') +
+             step(3, isIOS ? '<span class="chip">Safariで開く</span> を選ぶ' : '<span class="chip">ブラウザで開く</span> を選ぶ') +
+             step(4, '開いたら、もう一回この案内からホーム画面に追加してね'),
+      hint: ''
+    };
+    if (isIOS && !isIOSSafari) return {
+      title: 'Safariで開いてね',
+      steps: step(1, 'iPhoneでホーム画面に追加できるのは <b>Safari</b> だけなんだ') + step(2, 'このページのURLをコピーして、Safariで開いてね') + step(3, 'Safariで開いたら、この案内からもう一回やってみて'),
+      hint: ''
+    };
+    if (isIOS) return {
+      title: 'ホーム画面に追加する',
+      steps: step(1, '画面の下（または上）の <span class="chip">' + SHARE_ICON + '共有</span> をタップ') +
+             step(2, 'メニューを下にスクロールして <span class="chip">' + ADD_ICON + 'ホーム画面に追加</span> をタップ') +
+             step(3, '右上の <span class="chip">追加</span> をタップしたら完成！'),
+      hint: '共有ボタンが見えないときは、画面を少し下にスクロールするか、アドレスバーの「…」から探してね。追加したら、次からはホーム画面のアイコンから開いてね'
+    };
+    return {
+      title: 'ホーム画面に追加する',
+      steps: step(1, '右上の <span class="chip">⋮</span>（メニュー）をタップ') +
+             step(2, '<span class="chip">ホーム画面に追加</span> か <span class="chip">アプリをインストール</span> をタップ') +
+             step(3, '<span class="chip">追加</span>（インストール）をタップしたら完成！'),
+      hint: 'Chromeで開いてると一番かんたんだよ'
+    };
+  }
+  async function openA2() {
+    $('a2bar').classList.remove('show');
+    if (isStandalone()) { toast('もうホーム画面から開いてるよ👍'); return; }
+    if (deferredPrompt) {   // Androidのchromeならボタン1つで追加できる
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch (e) {}
+      deferredPrompt = null; return;
+    }
+    const c = a2Content();
+    $('a2Title').textContent = c.title; $('a2Steps').innerHTML = c.steps;
+    $('a2Hint').textContent = c.hint; $('a2Hint').style.display = c.hint ? '' : 'none';
+    $('a2Sheet').classList.add('show');
+  }
+  document.querySelectorAll('.a2open').forEach(b => b.onclick = openA2);
+  $('a2barGo').onclick = openA2;
+  $('a2barX').onclick = () => { $('a2bar').classList.remove('show'); S.a2Dismiss = (S.a2Dismiss || 0) + 1; saveS(); };
+  $('a2Ok').onclick = () => $('a2Sheet').classList.remove('show');
+  $('a2Never').onclick = () => { S.a2Never = true; saveS(); $('a2Sheet').classList.remove('show'); };
+  $('a2Sheet').onclick = e => { if (e.target.id === 'a2Sheet') $('a2Sheet').classList.remove('show'); };
+  // 下に小さく案内を出す（ホーム画面から開いてないときだけ・閉じられたら3回まで）
+  function maybeShowA2Bar(delay = 8000) {
+    if (isStandalone() || S.a2Never || (S.a2Dismiss || 0) >= 3) return;
+    setTimeout(() => {
+      if (isStandalone() || document.querySelector('.sheet.show, .album.show, .viewer.show, .rolls.show, .editor.show')) return;
+      if (inApp) { $('a2barTitle').textContent = 'ブラウザで開いてね'; $('a2barSub').textContent = 'この中だとカメラが動かないことがあるよ'; }
+      $('a2bar').classList.add('show');
+    }, delay);
+  }
+  maybeShowA2Bar(inApp ? 1500 : 8000);
 
   // ---------- 応援ボタン ----------
   const SUPPORT_URL = 'https://ofuse.me/043ede2b';
