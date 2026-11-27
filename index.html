@@ -125,7 +125,7 @@
   .hlbox h3 { margin: 0 0 4px; font-size: 17px; }
   .hlbox p { margin: 0 0 14px; font-size: 12px; color: #aaa; line-height: 1.5; }
   .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .seg button { padding: 11px 0; border-radius: 10px; background: #2a2a2a; font-size: 14px; font-weight: 700; }
+  .seg button { padding: 11px 0; border-radius: 10px; background: #2a2a2a; font-size: 13px; font-weight: 700; white-space: nowrap; }
   .seg button.on { background: var(--o); color: #1b1714; }
   .hlprog { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin: 14px 0 6px; display: none; }
   .hlprog i { display: block; height: 100%; width: 0; background: var(--o); }
@@ -242,7 +242,10 @@
   <div class="hlbox">
     <h3>ハイライト動画を作る</h3>
     <p>撮った時間の順番に、フィルムがパラパラ流れる縦長の動画になるよ。リールやTikTokにそのまま使える。</p>
+    <div class="hint" style="text-align:left;margin:0 0 6px">長さ</div>
     <div class="seg" id="hlLen"><button data-s="15">15秒</button><button data-s="30" class="on">30秒</button><button data-s="60">60秒</button><button data-s="90">90秒</button></div>
+    <div class="hint" style="text-align:left;margin:12px 0 6px">音</div>
+    <div class="seg" id="hlSnd"><button data-v="both" class="on">両方</button><button data-v="bgm">BGM</button><button data-v="shutter">シャッター</button><button data-v="none">なし</button></div>
     <div class="hlprog" id="hlProg"><i></i></div>
     <div class="hint" id="hlHint" style="text-align:left"></div>
     <div class="rrow" style="justify-content:flex-end"><button class="pill" id="hlCancel">やめる</button><button class="pill main" id="hlGo">作る</button></div>
@@ -684,13 +687,83 @@
   }
 
   let actx;
+  // ---------- 音（シャッター音・BGM） ----------
+  let noiseBuf = null;
+  function getNoise(ctx) {
+    if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+  // ノイズを短く鳴らす（フィルターで音色を作る）
+  function noiseHit(ctx, dest, t, len, vol, type, freq, q = 1) {
+    const s = ctx.createBufferSource(); s.buffer = getNoise(ctx);
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    s.connect(f); f.connect(g); g.connect(dest);
+    s.start(t, Math.random() * 1.5); s.stop(t + len + 0.02);
+  }
+  // 「カシャッ」＋フィルムを巻く「ジジッ」
+  function playShutter(ctx, dest, t, vol = 1, wind = true) {
+    noiseHit(ctx, dest, t, 0.012, 0.9 * vol, 'highpass', 3000);          // カ
+    noiseHit(ctx, dest, t + 0.004, 0.02, 0.5 * vol, 'bandpass', 1200, 2); // 金属っぽさ
+    noiseHit(ctx, dest, t + 0.05, 0.07, 0.6 * vol, 'bandpass', 2600, 1.5); // シャッ
+    if (wind) for (let i = 0; i < 7; i++) noiseHit(ctx, dest, t + 0.22 + i * 0.028, 0.012, (0.32 - i * 0.02) * vol, 'bandpass', 1700 + (i % 2) * 400, 4); // ジジッ
+  }
   function click(vol = 1) {
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const len = actx.sampleRate * 0.06, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * vol;
-      const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start();
+      if (actx.state === 'suspended') actx.resume();
+      playShutter(actx, actx.destination, actx.currentTime + 0.01, vol, vol >= 1);
     } catch (e) {}
+  }
+  // ゆったりしたローファイBGMをアプリの中で作る（著作権の心配なし）
+  function scheduleBgm(ctx, dest, t0, dur) {
+    const out = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
+    out.connect(lp); lp.connect(dest);
+    out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(0.9, t0 + 1.2);
+    out.gain.setValueAtTime(0.9, Math.max(t0 + 1.3, t0 + dur - 1.5)); out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    // テープのゆらぎ
+    const wob = ctx.createOscillator(), wg = ctx.createGain(); wob.frequency.value = 0.35; wg.gain.value = 9; wob.connect(wg); wob.start(t0); wob.stop(t0 + dur + 0.1);
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    const bpm = 78, beat = 60 / bpm, bar = beat * 4;
+    const chords = [[57, 60, 64, 65], [57, 60, 62, 65], [58, 62, 65, 67], [58, 60, 64, 67]]; // Fmaj7 Dm7 Gm7 C7
+    const bass = [41, 38, 43, 36];
+    function keys(m, t, len, vol) {
+      [0, 7].forEach((det, j) => {
+        const o = ctx.createOscillator(); o.type = j ? 'triangle' : 'sine'; o.frequency.value = hz(m); o.detune.value = det;
+        wg.connect(o.detune);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * (j ? 0.35 : 1), t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.05);
+      });
+    }
+    function bassNote(m, t, len) {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = hz(m + 12);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.05);
+    }
+    function kick(t) {
+      const o = ctx.createOscillator(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3);
+    }
+    for (let b = 0; b * bar < dur; b++) {
+      const tb = t0 + b * bar, c = b % 4;
+      chords[c].forEach(m => keys(m, tb, bar * 0.9, 0.045));
+      chords[c].forEach(m => keys(m, tb + beat * 2.5, beat * 1.2, 0.025));
+      bassNote(bass[c], tb, beat * 1.8); bassNote(bass[c] + 7, tb + beat * 2, beat * 1.5);
+      for (let i = 0; i < 8; i++) {
+        const sw = i % 2 ? beat * 0.12 : 0, t = tb + i * beat / 2 + sw;
+        if (t > t0 + dur) break;
+        if (i === 0 || i === 5) kick(t);
+        if (i === 2 || i === 6) noiseHit(ctx, out, t, 0.18, 0.18, 'bandpass', 1800, 0.8);
+        noiseHit(ctx, out, t, 0.04, i % 2 ? 0.05 : 0.08, 'highpass', 7000);
+        if (Math.random() < 0.5) keys(chords[c][Math.floor(Math.random() * 4)] + 12, t, beat * 0.8, 0.018);  // きらきらしたアルペジオ
+      }
+    }
+    // レコードのパチパチ
+    for (let i = 0; i < dur * 7; i++) noiseHit(ctx, out, t0 + Math.random() * dur, 0.006, 0.03 + Math.random() * 0.05, 'highpass', 2500);
   }
 
   function canvasToBlob(c, q = 0.92) {
@@ -884,7 +957,8 @@
   $('rvClose').onclick = () => { $('rollView').classList.remove('show'); rvUrls.forEach(u => URL.revokeObjectURL(u)); rvUrls = []; };
 
   // ---------- ハイライト動画 ----------
-  let hlLen = 30, hlRunning = false, hlStop = false;
+  let hlLen = 30, hlRunning = false, hlStop = false, hlSnd = 'both';
+  $('hlSnd').onclick = e => { const b = e.target.closest('button'); if (!b || hlRunning) return; hlSnd = b.dataset.v; [...$('hlSnd').children].forEach(x => x.classList.toggle('on', x === b)); if (hlSnd !== 'none' && hlSnd !== 'bgm') click(0.8); };
   $('hlLen').onclick = e => { const b = e.target.closest('button'); if (!b || hlRunning) return; hlLen = Number(b.dataset.s); [...$('hlLen').children].forEach(x => x.classList.toggle('on', x === b)); };
   $('hlBtn').onclick = () => {
     if (!rvShots.length) { toast('写真を読み込み中だよ。少し待ってね'); return; }
@@ -907,7 +981,7 @@
       const blob = await makeHighlight(shots, hlLen, rvRoll ? rvRoll.name : 'フィルム', p => {
         $('hlProg').firstElementChild.style.width = Math.round(p * 100) + '%';
         $('hlHint').textContent = `作成中… ${Math.round(p * 100)}%（${hlLen}秒の動画は${hlLen}秒くらいかかるよ）`;
-      });
+      }, hlSnd);
       $('hl').classList.remove('show');
       if (blob) await store({ type: 'video', mime: blob.type, blob }, { immediate: true });
       else toast('やめたよ');
@@ -915,7 +989,7 @@
     hlRunning = false; $('hlGo').disabled = false;
   };
 
-  async function makeHighlight(shots, seconds, title, onProgress) {
+  async function makeHighlight(shots, seconds, title, onProgress, sound = 'both') {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('この端末は動画作成に対応してないみたい');
     // 写真を読み込む（大きすぎると重いので縮める）
     const imgs = [];
@@ -932,13 +1006,10 @@
     if (actx.state === 'suspended') await Promise.race([actx.resume().catch(() => {}), sleep(500)]);
     const dest = actx.createMediaStreamDestination();
     dest.stream.getAudioTracks().forEach(t => vs.addTrack(t));
-    const snd = (vol = 0.5) => {
-      const len = actx.sampleRate * 0.07, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * vol;
-      const s = actx.createBufferSource(); s.buffer = b; s.connect(dest); s.start();
-    };
-    // 小さく流れる映写機の音
-    const hum = actx.createOscillator(), hg = actx.createGain(); hum.type = 'sawtooth'; hum.frequency.value = 24; hg.gain.value = 0.012; hum.connect(hg); hg.connect(dest); hum.start();
+    const useShutter = sound === 'shutter' || sound === 'both', useBgm = sound === 'bgm' || sound === 'both';
+    const snd = () => { if (useShutter) playShutter(actx, dest, actx.currentTime + 0.005, useBgm ? 0.45 : 0.8, true); };
+    // 無音でも音声トラックを動かし続ける（iPhoneで止まらないように）
+    const hum = actx.createOscillator(), hg = actx.createGain(); hum.frequency.value = 30; hg.gain.value = 0.0001; hum.connect(hg); hg.connect(dest); hum.start();
 
     const mime = pickMime();
     const chunks = [];
@@ -1020,13 +1091,14 @@
     }
 
     drawFrame(0); rec.start(500);
+    if (useBgm) scheduleBgm(actx, dest, actx.currentTime + 0.05, total);
     const t0 = performance.now(); let lastK = -1;
     await new Promise(resolve => {
       function step() {
         const t = (performance.now() - t0) / 1000;
         if (hlStop || t >= total) { resolve(); return; }
         const k = t < intro ? -1 : Math.floor((t - intro) / per);
-        if (k !== lastK && k >= 0 && k < imgs.length) { snd(0.55); lastK = k; }
+        if (k !== lastK && k >= 0 && k < imgs.length) { snd(); lastK = k; }
         drawFrame(t); onProgress(t / total);
         requestAnimationFrame(step);
       }
