@@ -57,6 +57,7 @@
   .hint { font-size: 12px; color: #999; text-align: center; margin-top: 6px; line-height: 1.5; }
 
   /* フィルターとモード */
+  .filters button[data-f="6"] { order: -1; }
   .filters { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px 12px 2px; touch-action: pan-x; }
   .filters::-webkit-scrollbar { display: none; }
   .filters button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px; border-radius: 9px; background: none; color: #aaa; font-size: 10px; font-weight: 700; border: 2px solid transparent; }
@@ -457,7 +458,9 @@
 
 <script>
 {
-  const FILTERS = ['写ルンです', '平成デジカメ', '昭和フィルム', 'チェキ', 'モノクロ', 'VHS'];
+  const FILTERS = ['写ルンです', '平成デジカメ', '昭和フィルム', 'チェキ', 'モノクロ', 'VHS', 'ノーマル'];
+  // 並び順（ノーマル＝加工なしの普通のカメラを左はしに）。番号は保存データとの互換のため変えない
+  const F_ORDER = [6, 0, 1, 2, 3, 4, 5];
   const DEV = [
     { label: 'すぐ', ms: () => 0 },
     { label: '1時間', ms: () => 3600000 },
@@ -510,7 +513,7 @@
   const edChips = [...document.querySelectorAll('#eFilters canvas')].map(c => c.getContext('2d'));
 
   function setFilter(i) {
-    S.filter = (i + FILTERS.length) % FILTERS.length; saveS(); refreshUI(); showFilterName();
+    S.filter = FILTERS[i] ? i : 0; saveS(); refreshUI(); showFilterName();
     const b = document.querySelectorAll('#filters button')[S.filter];
     b && b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }
@@ -868,7 +871,7 @@
     if (pinch0 && e.touches.length < 2) { pinch0 = null; return; }
     if (tsx === null || e.target.closest('.zooms')) { tsx = null; return; }
     const dx = e.changedTouches[0].clientX - tsx, dy = e.changedTouches[0].clientY - tsy;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) setFilter(S.filter + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { const k = F_ORDER.indexOf(S.filter), n = F_ORDER.length; setFilter(F_ORDER[(k + (dx < 0 ? 1 : -1) + n) % n]); }
     tsx = null;
   });
 
