@@ -369,6 +369,11 @@
     <label>現像のタイミング</label>
     <div class="chips" id="rDevChips"><button data-v="h1">1時間後</button><button data-v="tonight">今夜22時</button><button data-v="morning" class="on">明日の朝8時</button><button data-v="d3">3日後</button><button data-v="d7">1週間後</button></div>
     <span class="rnote" style="margin:10px 2px 16px">撮り切ったら、その時点で現像されるよ</span>
+    <div id="rCodeWrap" style="display:none">
+      <button class="textbtn" id="rCodeToggle" style="margin:0 0 8px">🎟 招待コードを持ってる？</button>
+      <div id="rCodeBox" style="display:none"><label>招待コード</label>
+      <input class="rnick" id="rCode" maxlength="20" placeholder="例：GIYU-AB12" autocapitalize="characters" autocomplete="off"></div>
+    </div>
     <button class="bigbtn" id="rCreate">フィルムを作る</button>
     <span class="legalnote" id="rLegal" style="display:none">お支払いはカード決済（Stripe）です。購入すると<a href="legal.html#terms" target="_blank">利用規約</a>に同意したものとします。<br><a href="legal.html#tokusho" target="_blank">特定商取引法に基づく表記</a> ・ <a href="legal.html#privacy" target="_blank">プライバシーポリシー</a></span>
     <button class="textbtn" id="rSheetClose">キャンセル</button>
@@ -1168,8 +1173,14 @@
     $('rTotalWrap').style.display = rPlan === 'free' ? '' : 'none';
     $('rFrameWrap').style.display = rPlan === 'event' ? '' : 'none';
     $('rLegal').style.display = rPlan === 'free' ? 'none' : '';
-    $('rCreate').textContent = PLAN_LABEL[rPlan];
+    $('rCodeWrap').style.display = rPlan === 'free' ? 'none' : '';
+    updCreateLabel();
   };
+  function updCreateLabel() {
+    $('rCreate').textContent = (rPlan !== 'free' && $('rCode').value.trim()) ? 'コードで無料で作る' : PLAN_LABEL[rPlan];
+  }
+  $('rCodeToggle').onclick = () => { $('rCodeBox').style.display = ''; $('rCodeToggle').style.display = 'none'; $('rCode').focus(); };
+  $('rCode').oninput = updCreateLabel;
   async function callCheckout(body) {
     const r = await fetch(`${SB_URL}/functions/v1/checkout`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, SBH), body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -1177,6 +1188,21 @@
     return j;
   }
   $('rCreate').onclick = async () => {
+    if (rPlan !== 'free' && $('rCode').value.trim()) {
+      const name = $('rName').value.trim() || 'みんなのフィルム';
+      $('rCreate').disabled = true; $('rCreate').textContent = 'コードを確認中…';
+      try {
+        const j = await callCheckout({ action: 'redeem', code: $('rCode').value.trim(), plan: rPlan, name, develop_at: devTime(chipSel('rDevChips') || 'morning').toISOString(), frame_text: $('rFrame').value.trim() });
+        S.rolls.unshift({ id: j.roll_id, name, seen: false }); saveS();
+        $('rName').value = ''; $('rCode').value = '';
+        $('rSheet').classList.remove('show');
+        renderRolls();
+        toast('🎟 コードで無料になったよ！', 3500);
+        openInvite({ id: j.roll_id, name });
+      } catch (e) { toast(e.message, 5000); }
+      $('rCreate').disabled = false; updCreateLabel();
+      return;
+    }
     if (rPlan !== 'free') {
       const name = $('rName').value.trim() || 'みんなのフィルム';
       $('rCreate').disabled = true; $('rCreate').textContent = '支払いページを準備中…';
