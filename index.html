@@ -923,7 +923,7 @@
     const x = c.getContext('2d');
     const vs = c.captureStream(30);
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') await actx.resume();
+    if (actx.state === 'suspended') await Promise.race([actx.resume().catch(() => {}), sleep(500)]);
     const dest = actx.createMediaStreamDestination();
     dest.stream.getAudioTracks().forEach(t => vs.addTrack(t));
     const snd = (vol = 0.5) => {
