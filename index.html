@@ -323,7 +323,8 @@
   async function findCameras() {
     try {
       const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-      const u = devs.find(d => /ultra ?wide|超広角/i.test(d.label));
+      // 背面の超広角だけを探す（前面カメラは除外）
+      const u = devs.find(d => /ultra ?wide|超広角/i.test(d.label) && /back|rear|背面/i.test(d.label) && !/front|前面/i.test(d.label));
       ultraId = u ? u.deviceId : null;
     } catch (e) { ultraId = null; }
   }
@@ -368,7 +369,13 @@
     try {
       if (z === 0.5) {
         if (!ultraId) return;
-        if (!usingUltra) { await openStream({ deviceId: { exact: ultraId } }); usingUltra = true; }
+        if (!usingUltra) {
+          await openStream({ deviceId: { exact: ultraId } });
+          // 念のため：前面に切り替わってたら元に戻す
+          const fm = stream.getVideoTracks()[0].getSettings().facingMode;
+          if (fm === 'user') { ultraId = null; await openStream(mainId ? { deviceId: { exact: mainId } } : { facingMode: 'environment' }); renderZooms(); toast('この機種は0.5倍に対応してないみたい'); return; }
+          usingUltra = true;
+        }
         dz = 1; zoomLevel = 0.5; renderZooms(); return;
       }
       if (usingUltra) { await openStream(mainId ? { deviceId: { exact: mainId } } : { facingMode: facing }); usingUltra = false; }
