@@ -108,6 +108,12 @@
   .rollbar button { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 12px; flex: none; }
   .shutter.roll { border-color: var(--o); box-shadow: 0 0 18px rgba(255,138,31,.45); }
   .modes button[data-m="roll"] { position: relative; }
+  .modes button[data-m="roll"]::before { content: 'おすすめ'; position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); padding: 2px 7px; border-radius: 8px; background: var(--o); color: #1b1714; font-size: 9.5px; font-weight: 900; letter-spacing: .04em; white-space: nowrap; animation: bub 2.4s ease-in-out infinite; }
+  .modes button[data-m="roll"]::after { content: ''; position: absolute; left: 50%; bottom: calc(100% - 1px); transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--o); animation: bub 2.4s ease-in-out infinite; }
+  .modes button[data-m="roll"].on::before, .modes button[data-m="roll"].on::after { display: none; }
+  @keyframes bub { 50% { margin-bottom: 3px; } }
+  @media (prefers-reduced-motion: reduce) { .modes button[data-m="roll"]::before, .modes button[data-m="roll"]::after { animation: none; } }
+  .modes { padding-top: 22px !important; }
   .modes button.new::after { content: 'NEW'; position: absolute; top: -9px; right: -14px; font-size: 8px; font-weight: 900; background: var(--o); color: #1b1714; padding: 1px 4px; border-radius: 6px; letter-spacing: .02em; }
   .badge-dot { position: relative; }
   .badge-dot::after { content: ''; position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; background: #ff3b30; border: 2px solid #000; }
@@ -271,7 +277,6 @@
       <div class="rollbar" id="rollbar"><span class="lcd" id="rollCount">--</span><span class="rb"><span id="rollbarText"></span><small id="rollbarSub">みんなでフィルム</small></span><button id="rollExit" aria-label="みんなでフィルムをやめる">✕</button></div>
       <div class="rec" id="rec"><span id="recTime">00:00</span></div>
       <div class="zooms" id="zooms"></div>
-      <button class="rollfab" id="rollFab"><span class="hanko">おすすめ</span><span class="can">🎞</span>みんなでフィルム</button>
       <div class="flash" id="flash"></div>
       <div class="start" id="start">
         <div>カメラを使うには許可が必要です</div>
@@ -458,7 +463,7 @@
     setTop('devBtn', S.dev > 0, DEV[S.dev].label);
     setTop('beautyBtn', S.beauty.smooth + S.beauty.white + S.beauty.slim > 0, '美肌');
     document.querySelectorAll('.modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === S.mode); });
-    $('rollFab').classList.toggle('hide', S.mode === 'roll');
+
     $('shutter').classList.toggle('roll', S.mode === 'roll');
     $('shutter').classList.toggle('video', S.mode === 'video' || !!recorder);
     $('chekiframe').classList.toggle('show', S.filter === 3);
@@ -1379,9 +1384,7 @@
     return new Blob(chunks, { type: (rec.mimeType || mime || 'video/mp4').split(';')[0] });
   }
 
-  $('rollFab').onclick = () => enterRollMode();
   $('startRoll').onclick = () => openRollsHome();
-  $('rollFab').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
 
   // ---------- ホーム画面に追加の案内 ----------
   const UA = navigator.userAgent;
