@@ -98,7 +98,27 @@
   .shutter.video i { background: #ff3b30; }
   .shutter.recording i { background: #ff3b30; width: 30px; height: 30px; border-radius: 7px; }
 
-  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 60px); transform: translateX(-50%); background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; text-align: center; max-width: 90vw; }
+  .rollbar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: none; align-items: center; gap: 8px; background: rgba(255,138,31,.92); color: #1b1714; padding: 5px 6px 5px 12px; border-radius: 16px; font-size: 13px; font-weight: 800; z-index: 3; white-space: nowrap; }
+  .rollbar.show { display: flex; }
+  .rollbar button { width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.25); color: #fff; font-size: 12px; }
+  .badge-dot { position: relative; }
+  .badge-dot::after { content: ''; position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; background: #ff3b30; border: 2px solid #000; }
+  .rolls { position: fixed; inset: 0; background: #0b0b0b; display: none; flex-direction: column; z-index: 42; padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px); overflow-y: auto; touch-action: pan-y; }
+  .rolls.show { display: flex; }
+  .rcard { background: #1a1a1a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .rcard h3 { margin: 0 0 10px; font-size: 15px; }
+  .rcard label { display: block; font-size: 12px; color: #aaa; margin: 10px 0 4px; }
+  .rcard input, .rcard select { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #333; background: #111; color: #fff; font-size: 16px; font-family: inherit; touch-action: auto; }
+  .rrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ritem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid #2a2a2a; }
+  .ritem:first-of-type { border-top: none; }
+  .ritem b { display: block; font-size: 15px; }
+  .ritem small { color: #aaa; font-size: 12px; }
+  .ritem .rbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill.sm { padding: 7px 11px; font-size: 12px; }
+  .pill.on { background: var(--o); color: #1b1714; }
+  .tile .who { position: absolute; left: 4px; bottom: 4px; font-size: 10px; background: rgba(0,0,0,.6); padding: 2px 5px; border-radius: 4px; }
+  .toast { left: 50%; top: calc(env(safe-area-inset-top) + 60px); transform: translateX(-50%); background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; text-align: center; max-width: 90vw; }
   .toast.show { opacity: 1; }
 
   /* アルバム・ビューア */
@@ -106,7 +126,7 @@
   .album.show, .viewer.show { display: flex; }
   .ahead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
   .ahead h2 { margin: 0; font-size: 20px; }
-  .pill { padding: 10px 18px; border-radius: 22px; font-size: 14px; font-weight: 700; background: #2a2a2a; color: #fff; }
+  .pill { padding: 10px 16px; border-radius: 22px; font-size: 14px; font-weight: 700; background: #2a2a2a; color: #fff; white-space: nowrap; }
   .pill.main { background: #0a84ff; }
   .pill.danger { color: #ff453a; }
   .grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; align-content: start; }
@@ -118,7 +138,7 @@
   .empty { grid-column: 1 / -1; text-align: center; color: #888; padding: 40px 0; font-size: 14px; }
   .vbody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .vbody img, .vbody video { max-width: 100%; max-height: 100%; }
-  .vbtns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .vbtns { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -140,6 +160,7 @@
       <div class="fname" id="fname"></div>
       <div class="count" id="count"></div>
       <div class="burst" id="burst"></div>
+      <div class="rollbar" id="rollbar"><span id="rollbarText"></span><button id="rollExit" aria-label="共有フィルムをやめる">✕</button></div>
       <div class="rec" id="rec"><span id="recTime">00:00</span></div>
       <div class="zooms" id="zooms"></div>
       <div class="flash" id="flash"></div>
@@ -165,9 +186,40 @@
 </div>
 
 <div class="album" id="album">
-  <div class="ahead"><h2>アルバム</h2><div style="display:flex;gap:8px"><button class="pill" id="importBtn">写真を読み込む</button><button class="pill" id="albumClose">閉じる</button></div></div>
+  <div class="ahead"><h2>アルバム</h2><div style="display:flex;gap:8px"><button class="pill" id="rollsBtn">共有フィルム</button><button class="pill" id="importBtn">読み込む</button><button class="pill" id="albumClose">閉じる</button></div></div>
   <input type="file" id="fileIn" accept="image/*" style="display:none">
   <div class="grid" id="grid"></div>
+</div>
+
+<div class="rolls" id="rolls">
+  <div class="ahead"><h2>共有フィルム</h2><button class="pill" id="rollsClose">閉じる</button></div>
+  <div class="rcard">
+    <h3>新しいフィルムを作る</h3>
+    <label>フィルムの名前</label><input id="rName" maxlength="40" placeholder="例：卒業旅行">
+    <label>枚数（みんなで合計）</label>
+    <select id="rTotal"><option>12</option><option selected>27</option><option>36</option><option>50</option></select>
+    <label>現像のタイミング（撮り切ったらその時点で現像）</label>
+    <select id="rDev">
+      <option value="h1">1時間後</option>
+      <option value="tonight">今夜22時</option>
+      <option value="morning" selected>明日の朝8時</option>
+      <option value="d3">3日後</option>
+      <option value="d7">1週間後</option>
+    </select>
+    <div class="rrow"><button class="pill main" id="rCreate">作って友達を招待</button></div>
+  </div>
+  <div class="rcard">
+    <h3>参加中のフィルム</h3>
+    <div id="rList"></div>
+  </div>
+  <div class="rcard">
+    <label style="margin-top:0">撮った人として表示する名前（なくてもOK）</label><input id="rNick" maxlength="20" placeholder="例：ぎゆう">
+  </div>
+</div>
+
+<div class="album" id="rollView" style="z-index:43">
+  <div class="ahead"><h2 id="rvTitle"></h2><button class="pill" id="rvClose">閉じる</button></div>
+  <div class="grid" id="rvGrid"></div>
 </div>
 
 <div class="viewer" id="viewer">
@@ -176,7 +228,7 @@
     <button class="pill" id="vClose">閉じる</button>
     <button class="pill danger" id="vDel">削除</button>
     <button class="pill" id="vEdit">加工</button>
-    <button class="pill main" id="vSave">写真アプリに保存</button>
+    <button class="pill main" id="vSave">保存</button>
   </div>
   <div class="hint">共有メニューが出たら「画像を保存」か「ビデオを保存」を選んでね</div>
 </div>
@@ -660,14 +712,178 @@
     }
     if (!out) return;
     const fl = $('flash'); fl.classList.add('go'); setTimeout(() => fl.classList.remove('go'), 60);
+    if (activeRoll()) { await shootToRoll(out); return; }
     const blob = await canvasToBlob(out), rawBlob = await canvasToBlob(raw, 0.9);
     await store({ type: 'photo', mime: 'image/jpeg', blob, rawBlob, filter: S.filter });
+  }
+
+  // ---------- 共有フィルム（Supabase） ----------
+  const SB_URL = 'https://vanzirudqjetzuepwraq.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZhbnppcnVkcWpldHp1ZXB3cmFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3ODY1NTYsImV4cCI6MjExMTM2MjU1Nn0.qrAOMYw6BonpIDmDxyWxP0tw4FQ_xn7ob7yJaKlp2gc';
+  const SBH = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
+  const APP_URL = location.origin + location.pathname;
+  S.rolls = Array.isArray(S.rolls) ? S.rolls : [];   // [{id, name, seen}]
+  async function rpc(fn, body) {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, SBH), body: JSON.stringify(body) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('HTTP ' + r.status));
+    return j;
+  }
+  const getRoll = async id => (await rpc('get_roll', { p_id: id }))[0] || null;
+  const activeRoll = () => S.rolls.find(r => r.id === S.activeRoll) || null;
+  let rollInfo = null;   // 撮影中のフィルムの状態
+  async function refreshRollBar() {
+    const a = activeRoll();
+    if (!a) { $('rollbar').classList.remove('show'); rollInfo = null; return; }
+    $('rollbarText').textContent = `🎞 ${a.name}`;
+    $('rollbar').classList.add('show');
+    try {
+      rollInfo = await getRoll(a.id);
+      if (!rollInfo) { removeRoll(a.id); toast('このフィルムは期限切れみたい'); return; }
+      if (rollInfo.developed) { S.activeRoll = null; saveS(); refreshRollBar(); toast(`「${a.name}」はもう現像されたよ！アルバムの共有フィルムから見てね`, 4000); markBadge(); return; }
+      $('rollbarText').textContent = `🎞 ${a.name}　残り${rollInfo.total - rollInfo.used}枚`;
+    } catch (e) { $('rollbarText').textContent = `🎞 ${a.name}（オフライン）`; }
+  }
+  function removeRoll(id) { S.rolls = S.rolls.filter(r => r.id !== id); if (S.activeRoll === id) S.activeRoll = null; saveS(); refreshRollBar(); }
+  $('rollExit').onclick = () => { S.activeRoll = null; saveS(); refreshRollBar(); toast('普通のカメラに戻したよ'); };
+  $('rollbar').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+
+  // フィルムに1枚撮る（自分のスマホには残らない）
+  async function shootToRoll(out) {
+    const a = activeRoll(); if (!a) return false;
+    toast('フィルムに送ってるよ…', 8000);
+    try {
+      const blob = await canvasToBlob(out, 0.88);
+      const path = `${a.id}/${crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)}.jpg`;
+      const up = await fetch(`${SB_URL}/storage/v1/object/rolls/${path}`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'image/jpeg' }, SBH), body: blob });
+      if (!up.ok) throw new Error(up.status === 400 || up.status === 403 ? 'フィルムがもう終わってるかも' : 'HTTP ' + up.status);
+      const left = await rpc('add_shot', { p_roll: a.id, p_path: path, p_author: S.nick || '', p_filter: S.filter });
+      if (left <= 0) { toast(`撮り切った！「${a.name}」をみんなで現像するよ🎞`, 4000); S.activeRoll = null; saveS(); markBadge(); }
+      else toast(`フィルムに撮ったよ（残り${left}枚）`);
+      refreshRollBar();
+    } catch (e) { toast('フィルムに送れなかった（' + e.message + '）', 5000); refreshRollBar(); }
+    return true;
+  }
+
+  function devTime(v) {
+    const d = new Date();
+    if (v === 'h1') return new Date(Date.now() + 3600e3);
+    if (v === 'tonight') { d.setHours(22, 0, 0, 0); if (d - Date.now() < 120e3) d.setDate(d.getDate() + 1); return d; }
+    if (v === 'morning') { d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d; }
+    if (v === 'd3') return new Date(Date.now() + 3 * 864e5);
+    return new Date(Date.now() + 7 * 864e5);
+  }
+  const fmtDate = d => `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  async function inviteRoll(r) {
+    const url = `${APP_URL}?roll=${r.id}`;
+    const text = `🎞「${r.name}」のフィルムに一緒に撮ろう！現像されるまで誰も見れないよ`;
+    try { if (navigator.share) { await navigator.share({ title: 'レトロカメラ', text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + '\n' + url); toast('招待リンクをコピーしたよ。LINEに貼ってね'); } catch (e) { prompt('このリンクを送ってね', url); }
+  }
+
+  $('rCreate').onclick = async () => {
+    const name = $('rName').value.trim() || 'みんなのフィルム';
+    const total = Number($('rTotal').value), dev = devTime($('rDev').value);
+    $('rCreate').disabled = true;
+    try {
+      const id = await rpc('create_roll', { p_name: name, p_total: total, p_develop_at: dev.toISOString() });
+      S.rolls.unshift({ id, name, seen: false }); S.activeRoll = id; saveS();
+      $('rName').value = '';
+      renderRolls(); refreshRollBar();
+      toast(`「${name}」を作ったよ！このフィルムで撮れる状態になってる`, 3500);
+      await inviteRoll({ id, name });
+    } catch (e) { toast('作れなかった（' + e.message + '）', 5000); }
+    $('rCreate').disabled = false;
+  };
+  $('rNick').value = S.nick || '';
+  $('rNick').oninput = () => { S.nick = $('rNick').value.trim(); saveS(); };
+
+  async function renderRolls() {
+    const el = $('rList');
+    if (!S.rolls.length) { el.innerHTML = '<div class="hint" style="text-align:left">まだないよ。作るか、友達から招待リンクをもらってね</div>'; return; }
+    el.innerHTML = '';
+    for (const r of S.rolls) {
+      const row = document.createElement('div'); row.className = 'ritem';
+      row.innerHTML = '<div><b></b><small>読み込み中…</small></div><div class="rbtns"></div>';
+      row.querySelector('b').textContent = r.name;
+      el.appendChild(row);
+      const small = row.querySelector('small'), btns = row.querySelector('.rbtns');
+      const add = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'pill sm ' + cls; b.textContent = label; b.onclick = fn; btns.appendChild(b); };
+      let info = null;
+      try { info = await getRoll(r.id); } catch (e) { small.textContent = 'オフライン'; continue; }
+      if (!info) { small.textContent = '期限切れ'; add('外す', '', () => { removeRoll(r.id); renderRolls(); }); continue; }
+      if (info.developed) {
+        small.textContent = `現像済み・${info.used}枚`;
+        add('見る', 'main', () => openRollView(r));
+      } else {
+        small.textContent = `残り${info.total - info.used}枚・現像 ${fmtDate(new Date(info.develop_at))}`;
+        const on = S.activeRoll === r.id;
+        add(on ? '撮影中' : 'これで撮る', on ? 'on' : '', () => { S.activeRoll = on ? null : r.id; saveS(); refreshRollBar(); renderRolls(); if (!on) { closeRolls(); toast(`「${r.name}」で撮れるよ`); } });
+        add('招待', '', () => inviteRoll(r));
+      }
+      add('外す', 'danger', () => { removeRoll(r.id); renderRolls(); });
+    }
+  }
+  function closeRolls() { $('rolls').classList.remove('show'); $('album').classList.remove('show'); clearInterval(albumTimer); }
+  $('rollsBtn').onclick = () => { $('rolls').classList.add('show'); renderRolls(); clearBadge(); };
+  $('rollsClose').onclick = () => $('rolls').classList.remove('show');
+
+  // 現像されたフィルムを見る
+  let rvUrls = [];
+  async function openRollView(r) {
+    $('rvTitle').textContent = '🎞 ' + r.name;
+    $('rvGrid').innerHTML = '<div class="empty">現像中…</div>';
+    $('rollView').classList.add('show');
+    r.seen = true; saveS();
+    let list = [];
+    try { list = await rpc('list_shots', { p_roll: r.id }); } catch (e) { $('rvGrid').innerHTML = '<div class="empty">読み込めなかった</div>'; return; }
+    $('rvGrid').innerHTML = list.length ? '' : '<div class="empty">写真がなかったよ</div>';
+    for (const s of list) {
+      const b = document.createElement('button'); b.className = 'tile';
+      b.innerHTML = '<img alt=""><span class="who"></span>';
+      b.lastChild.textContent = s.author || '';
+      if (!s.author) b.lastChild.remove();
+      $('rvGrid').appendChild(b);
+      fetch(`${SB_URL}/storage/v1/object/rolls/${s.path}`, { headers: SBH }).then(x => x.ok ? x.blob() : null).then(blob => {
+        if (!blob) return;
+        const u = URL.createObjectURL(blob); rvUrls.push(u);
+        b.firstChild.src = u;
+        b.onclick = () => openViewer({ type: 'photo', mime: 'image/jpeg', blob, id: null, createdAt: new Date(s.created_at).getTime() });
+      });
+    }
+  }
+  $('rvClose').onclick = () => { $('rollView').classList.remove('show'); rvUrls.forEach(u => URL.revokeObjectURL(u)); rvUrls = []; };
+
+  // 現像されたら知らせる
+  function markBadge() { $('thumb').classList.add('badge-dot'); }
+  function clearBadge() { $('thumb').classList.remove('badge-dot'); }
+  async function checkDeveloped() {
+    for (const r of S.rolls) {
+      if (r.seen) continue;
+      try { const i = await getRoll(r.id); if (i && i.developed) { markBadge(); toast(`🎞「${r.name}」が現像されたよ！アルバム →「共有フィルム」から見てね`, 5000); } } catch (e) {}
+    }
+  }
+
+  // 招待リンクから開いたとき
+  async function joinFromUrl() {
+    const id = new URLSearchParams(location.search).get('roll');
+    if (!id) return;
+    history.replaceState(null, '', APP_URL);
+    try {
+      const info = await getRoll(id);
+      if (!info) { toast('このフィルムは見つからなかった（期限切れかも）', 4000); return; }
+      if (!S.rolls.find(r => r.id === id)) S.rolls.unshift({ id, name: info.name, seen: false });
+      if (info.developed) { saveS(); toast(`「${info.name}」はもう現像されてるよ！アルバム →「共有フィルム」から見てね`, 5000); markBadge(); return; }
+      S.activeRoll = id; saveS(); refreshRollBar();
+      toast(`🎞「${info.name}」に参加したよ！残り${info.total - info.used}枚。撮った写真は現像まで誰も見れないよ`, 5000);
+    } catch (e) { toast('フィルムに参加できなかった（' + e.message + '）', 5000); }
   }
 
   // ---------- 連写 ----------
   let bursting = false;
   async function burst() {
     if (bursting || busy || counting) return;
+    if (activeRoll()) { toast('共有フィルムでは1枚ずつ撮ってね'); return; }
     bursting = true; let n = 0; const el = $('burst'); el.classList.add('show'); el.textContent = '連写 0';
     while (bursting && n < 50) {
       busy = true;
@@ -700,6 +916,7 @@
   }
   async function startRec() {
     if (recorder || bursting) return;
+    if (activeRoll()) { toast('共有フィルムは写真だけだよ'); return; }
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { toast('この端末は動画撮影に対応してないみたい'); return; }
     recCanvas = document.createElement('canvas'); recCanvas.width = 720; recCanvas.height = 960; recCtx = recCanvas.getContext('2d');
     const rs = recCanvas.captureStream(30);
@@ -966,10 +1183,11 @@
   };
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { refreshUI(); updateThumb(); }
+    if (!document.hidden) { refreshUI(); updateThumb(); refreshRollBar(); checkDeveloped(); }
     else { if (recorder && recorder !== 'starting') stopRec(); bursting = false; }
   });
   refreshUI(); updateThumb();
+  joinFromUrl().then(() => { refreshRollBar(); checkDeveloped(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
