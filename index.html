@@ -187,12 +187,13 @@
   @keyframes hanko2 { from { transform: rotate(12deg) scale(2.2); opacity: 0; } }
   .startroll .hanko { animation-name: hanko2; }
 
-  .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
   .plans button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 4px 12px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1.5px solid transparent; color: #e8dccf; }
   .plans button b { font-size: 17px; }
   .plans button span { font-size: 12.5px; font-weight: 800; color: #fff; }
   .plans button small { font-size: 10px; color: #c9ab8b; line-height: 1.35; text-align: center; }
   .plans button.on { border-color: var(--o); background: rgba(255,138,31,.14); }
+  .plans button span.hanko.rec { color: #ff8a1f; border-color: #ff8a1f; }
   .plans button span.hanko { left: auto; right: -6px; top: -10px; transform: rotate(10deg); animation: none; font-size: 9.5px; color: #e5332a; }
   .legalnote { display: block; text-align: center; font-size: 11px; color: #8a7d70; margin-top: 10px; line-height: 1.6; }
   .legalnote a { color: #c9ab8b; }
@@ -358,6 +359,7 @@
     <div class="plans" id="rPlans">
       <button data-p="free" class="on"><b>無料</b><span>最大27枚</span><small>友達グループに<br>30日で消える</small></button>
       <button data-p="p100"><b>315円</b><span>50枚</span><small>1年保存<br>動画ロゴなし</small></button>
+      <button data-p="mid"><span class="hanko rec">おすすめ</span><b>580円</b><span>100枚</span><small>1年保存<br>動画ロゴなし</small></button>
       <button data-p="event"><span class="hanko">イベント</span><b>1,980円</b><span>200枚</span><small>名入れ・一括保存<br>1年保存</small></button>
     </div>
     <label>フィルムの名前</label>
@@ -1167,7 +1169,7 @@
   $('rSheet').onclick = e => { if (e.target.id === 'rSheet') $('rSheet').classList.remove('show'); };
   $('rInvite').onclick = e => { if (e.target.id === 'rInvite') $('invClose').onclick(); };
   let rPlan = 'free';
-  const PLAN_LABEL = { free: 'フィルムを作る', p100: '315円で作る', event: '1,980円で作る' };
+  const PLAN_LABEL = { free: 'フィルムを作る', p100: '315円で作る', mid: '580円で作る', event: '1,980円で作る' };
   $('rPlans').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     rPlan = b.dataset.p; [...$('rPlans').children].forEach(x => x.classList.toggle('on', x === b));
@@ -1267,7 +1269,7 @@
       const developed = ok && i && i.developed;
       card.innerHTML = canister(developed ? '#e9c46a' : (ok && i ? '#ff8a1f' : '#6b625a'), developed ? 'DONE' : 'FILM') + '<div class="finfo"><b></b><div class="fbar"><i></i></div><small></small></div><div class="fbtns"></div>';
       card.querySelector('b').textContent = r.name;
-      if (ok && i && i.plan && i.plan !== 'free') card.querySelector('b').insertAdjacentHTML('beforeend', `<span class="ptag">${i.plan === 'event' ? 'イベント' : '50枚'}</span>`);
+      if (ok && i && i.plan && i.plan !== 'free') card.querySelector('b').insertAdjacentHTML('beforeend', `<span class="ptag">${i.plan === 'event' ? 'イベント' : i.plan === 'mid' ? '100枚' : '50枚'}</span>`);
       const small = card.querySelector('small'), bar = card.querySelector('.fbar i'), btns = card.querySelector('.fbtns');
       const add = (label, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = label; b.onclick = fn; btns.appendChild(b); };
       if (!ok) { small.textContent = 'オフライン'; card.querySelector('.fbar').remove(); }
