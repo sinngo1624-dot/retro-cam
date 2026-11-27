@@ -73,7 +73,7 @@
   .ebeauty { position: static; transform: none; margin: 8px auto 0; }
 
   /* 加工画面 */
-  .editor { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 45; padding: calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 10px); }
+  .editor { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 46; padding: calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 10px); }
   .editor.show { display: flex; }
   .ehead { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 8px; }
   .ehead b { font-size: 16px; }
@@ -119,7 +119,7 @@
   .pill.sm { padding: 7px 11px; font-size: 12px; }
   .pill.on { background: var(--o); color: #1b1714; }
   .tile .who { position: absolute; left: 4px; bottom: 4px; font-size: 10px; background: rgba(0,0,0,.6); padding: 2px 5px; border-radius: 4px; }
-  .hl { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: none; align-items: center; justify-content: center; z-index: 44; padding: 20px; }
+  .hl { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: none; align-items: center; justify-content: center; z-index: 47; padding: 20px; }
   .hl.show { display: flex; }
   .hlbox { width: min(100%, 360px); background: #1a1a1a; border-radius: 16px; padding: 18px; }
   .hlbox h3 { margin: 0 0 4px; font-size: 17px; }
@@ -135,6 +135,7 @@
   /* アルバム・ビューア */
   .album, .viewer { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 40; padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 12px); touch-action: pan-y; }
   .album.show, .viewer.show { display: flex; }
+  .viewer { z-index: 44; }
   .ahead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
   .ahead { gap: 8px; }
   .ahead h2 { margin: 0; font-size: 19px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
