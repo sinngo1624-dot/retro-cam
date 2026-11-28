@@ -73,6 +73,8 @@
   .brow input { flex: 1; accent-color: #ffd60a; touch-action: auto; }
   #fxpanel .brow span:first-child { width: 50px; white-space: nowrap; }
   .fxhead { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #ffd60a; padding: 0 0 4px; }
+  .fxbtns { display: flex; gap: 8px; }
+  .fxhead button.done { color: #1b1714; background: #ffd60a; border-color: #ffd60a; padding: 4px 14px; font-size: 12px; }
   .fxhead button { font-size: 11px; color: #aaa; padding: 2px 8px; border: 1px solid #555; border-radius: 10px; }
   .brow span:last-child { width: 26px; text-align: right; color: var(--y); font-variant-numeric: tabular-nums; }
   .ebeauty { position: static; transform: none; margin: 8px auto 0; }
@@ -829,8 +831,9 @@
 
   // ---------- ビューティーのスライダー ----------
   function beautyPanel(el, obj, onChange) {
-    el.innerHTML = [['smooth', '美肌'], ['white', '美白'], ['slim', '小顔']].map(([k, n]) =>
+    el.innerHTML = '<div class="fxhead"><span>美肌</span><span class="fxbtns"><button class="done" data-done="1">完了</button></span></div>' + [['smooth', '美肌'], ['white', '美白'], ['slim', '小顔']].map(([k, n]) =>
       `<label class="brow"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${obj[k]}"><span>${obj[k]}</span></label>`).join('');
+    el.onclick = e => { if (e.target.dataset.done) el.classList.remove('show'); };
     el.oninput = e => { const k = e.target.dataset.k; if (!k) return; obj[k] = Number(e.target.value); e.target.nextElementSibling.textContent = obj[k]; onChange(k); };
   }
   beautyPanel($('bpanel'), S.beauty, k => { saveS(); refreshUI(); lastChips = 0; if (k === 'slim' && S.beauty.slim > 0) initFace(); });
@@ -838,11 +841,11 @@
   function fxPanel() {
     const m = S.filter, L = FX_LABEL[m]; if (!L) { $('fxpanel').classList.remove('show'); return; }
     const o = S.fx[m];
-    $('fxpanel').innerHTML = `<div class="fxhead"><span>${FILTERS[m]}を調整</span><button data-reset="1">もとに戻す</button></div>` +
+    $('fxpanel').innerHTML = `<div class="fxhead"><span>${FILTERS[m]}を調整</span><span class="fxbtns"><button data-reset="1">もとに戻す</button><button class="done" data-done="1">完了</button></span></div>` +
       L.map(([k, n]) => `<label class="brow"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${o[k]}"><span>${o[k]}</span></label>`).join('');
   }
   $('fxpanel').oninput = e => { const k = e.target.dataset.k; if (!k) return; S.fx[S.filter][k] = Number(e.target.value); e.target.nextElementSibling.textContent = e.target.value; saveS(); lastChips = 0; };
-  $('fxpanel').onclick = e => { if (e.target.dataset.reset) { S.fx[S.filter] = Object.assign({}, FX_DEF[S.filter]); saveS(); fxPanel(); lastChips = 0; } };
+  $('fxpanel').onclick = e => { if (e.target.dataset.done) { $('fxpanel').classList.remove('show'); refreshUI(); return; } if (e.target.dataset.reset) { S.fx[S.filter] = Object.assign({}, FX_DEF[S.filter]); saveS(); fxPanel(); lastChips = 0; } };
   $('fxBtn').onclick = () => { $('bpanel').classList.remove('show'); fxPanel(); $('fxpanel').classList.toggle('show'); };
   if (S.beauty.slim > 0) setTimeout(initFace, 1500);
 
