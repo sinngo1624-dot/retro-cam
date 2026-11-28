@@ -96,7 +96,12 @@
   .flip svg { width: 28px; height: 28px; }
   .shutter { width: 78px; height: 78px; border-radius: 50%; border: 4px solid #fff; display: flex; align-items: center; justify-content: center; }
   .shutter i { display: block; width: 64px; height: 64px; border-radius: 50%; background: #fff; transition: all .2s; }
-  .shutter:active i { transform: scale(.92); }
+  .shutter { transition: transform .18s cubic-bezier(.3,1.7,.5,1); }
+  .shutter i { transition: transform .18s cubic-bezier(.3,1.7,.5,1), background .2s, width .2s, height .2s, border-radius .2s; }
+  .shutter:active, .shutter.press { transform: scale(.94); }
+  .shutter:active i, .shutter.press i { transform: scale(.84); transition-duration: .06s; }
+  button:not(.shutter):not(.tile) { transition: transform .15s cubic-bezier(.3,1.7,.5,1); }
+  button:not(.shutter):not(.tile):active:not(:disabled) { transform: scale(.95); transition-duration: .05s; }
   .shutter.video i { background: #ff3b30; }
   .shutter.recording i { background: #ff3b30; width: 30px; height: 30px; border-radius: 7px; }
 
@@ -243,7 +248,8 @@
   .hlprog { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin: 14px 0 6px; display: none; }
   .hlprog i { display: block; height: 100%; width: 0; background: var(--o); }
   .toast { position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 460px; top: calc(env(safe-area-inset-top) + 60px); background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.5; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; text-align: center; }
-  .toast.show { opacity: 1; }
+  .toast { transform: translateY(-14px) scale(.96); transition: opacity .25s, transform .35s cubic-bezier(.3,1.6,.5,1); }
+  .toast.show { opacity: 1; transform: none; }
 
   /* アルバム・ビューア */
   .album, .viewer { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 40; padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 12px); touch-action: pan-y; }
@@ -260,6 +266,11 @@
   .grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; align-content: start; }
   .tile { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: #1a1a1a; }
   .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile.sk { background: linear-gradient(100deg, #1a1a1a 30%, #2c2622 50%, #1a1a1a 70%) #1a1a1a; background-size: 300% 100%; animation: sk 1.3s linear infinite; }
+  .tile.sk img { opacity: 0; }
+  .tile img.in { animation: fin .45s ease-out both; }
+  @keyframes sk { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+  @keyframes fin { from { opacity: 0; transform: scale(1.06); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
   .tile .badge { position: absolute; right: 4px; bottom: 4px; font-size: 10px; background: rgba(0,0,0,.6); padding: 2px 5px; border-radius: 4px; }
   .tile.dev { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #c9a67f; font-size: 11px; font-weight: 700; background: repeating-linear-gradient(-45deg, #2a1d15 0 8px, #241912 8px 16px); }
   .tile.dev b { font-size: 22px; }
@@ -1326,14 +1337,14 @@
     getRoll(r.id).then(i => { if (i && i.plan && i.plan !== 'free') { rvPlan = i.plan; $('bulkBtn').style.display = ''; } }).catch(() => {});
     if (!r.seen) maybeAskTip();
     $('rvTitle').textContent = '🎞 ' + r.name;
-    $('rvGrid').innerHTML = '<div class="empty">読み込み中…</div>';
+    $('rvGrid').innerHTML = '<button class="tile sk"></button>'.repeat(9);
     $('rollView').classList.add('show');
     r.seen = true; saveS();
     let list = [];
     try { list = await rpc('list_shots', { p_roll: r.id }); } catch (e) { $('rvGrid').innerHTML = '<div class="empty">読み込めなかった</div>'; return; }
     $('rvGrid').innerHTML = list.length ? '' : '<div class="empty">写真がなかったよ</div>';
     for (const s of list) {
-      const b = document.createElement('button'); b.className = 'tile';
+      const b = document.createElement('button'); b.className = 'tile sk';
       b.innerHTML = '<img alt=""><span class="who"></span>';
       b.lastChild.textContent = s.author || '';
       if (!s.author) b.lastChild.remove();
@@ -1341,9 +1352,10 @@
       fetch(`${SB_URL}/storage/v1/object/rolls/${s.path}`, { headers: SBH }).then(x => x.ok ? x.blob() : null).then(blob => {
         if (!blob) return;
         const u = URL.createObjectURL(blob); rvUrls.push(u);
+        b.firstChild.onload = () => { b.classList.remove('sk'); b.firstChild.classList.add('in'); };
         b.firstChild.src = u;
         rvShots.push({ blob, time: new Date(s.created_at), author: s.author || '' });
-        b.onclick = () => openViewer({ type: 'photo', mime: 'image/jpeg', blob, id: null, createdAt: new Date(s.created_at).getTime() });
+        b.onclick = () => openViewer({ type: 'photo', mime: 'image/jpeg', blob, id: null, createdAt: new Date(s.created_at).getTime() }, b);
       });
     }
   }
@@ -1717,6 +1729,7 @@
     if (!running) { startCamera(); return; }
     try { sh.setPointerCapture(e.pointerId); } catch (er) {}
     pressing = true; longPress = false; startY = e.clientY;
+    sh.classList.add('press');
     if (S.mode === 'photo' && !recorder && !counting) {
       pressT = setTimeout(() => { if (pressing && !bursting) { longPress = true; startRec(); } }, 500);
     }
@@ -1726,6 +1739,7 @@
     if (startY - e.clientY > 40) { clearTimeout(pressT); burst(); }
   });
   const release = () => {
+    sh.classList.remove('press');
     if (!pressing) return; pressing = false; clearTimeout(pressT);
     if (bursting) { bursting = false; return; }
     if (S.mode !== 'video') {
@@ -1816,7 +1830,7 @@
         const u = URL.createObjectURL(blobOf(r)); urls.push(u);
         if (r.type === 'video') { b.innerHTML = '<video muted playsinline preload="metadata"></video><span class="badge">▶ 動画</span>'; b.firstChild.src = u + '#t=0.1'; }
         else { b.innerHTML = '<img alt="">'; b.firstChild.src = u; }
-        b.onclick = () => openViewer(Object.assign({}, r, { blob: blobOf(r) }));
+        b.onclick = () => openViewer(Object.assign({}, r, { blob: blobOf(r) }), b);
       }
       $('grid').appendChild(b);
     });
@@ -1826,14 +1840,30 @@
 
   // ---------- 1枚表示 ----------
   let cur = null, curUrl = null, delArmed = false;
-  function openViewer(r) {
+  function openViewer(r, fromEl) {
     cur = r; delArmed = false; $('vDel').textContent = '削除';
     $('vEdit').style.display = r.type === 'photo' ? '' : 'none';
     if (curUrl) URL.revokeObjectURL(curUrl);
     curUrl = URL.createObjectURL(r.blob);
     $('vbody').innerHTML = r.type === 'video' ? '<video controls playsinline autoplay loop></video>' : '<img alt="撮った写真">';
-    $('vbody').firstChild.src = curUrl;
+    const el = $('vbody').firstChild; el.src = curUrl;
     $('viewer').classList.add('show');
+    if (fromEl && fromEl.isConnected && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const from = fromEl.getBoundingClientRect(), v = $('viewer');
+      v.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: '#000' }], { duration: 300, easing: 'ease-out' });
+      const go = () => {
+        const to = el.getBoundingClientRect(); if (!to.width) return;
+        const sc = Math.max(from.width / to.width, from.height / to.height);
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+        const cw = (1 - from.width / (to.width * sc)) * 50, ch = (1 - from.height / (to.height * sc)) * 50;
+        el.animate([
+          { transform: `translate(${dx}px,${dy}px) scale(${sc})`, clipPath: `inset(${ch}% ${cw}% round 4px)` },
+          { transform: 'none', clipPath: 'inset(0% 0% round 0px)' }
+        ], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      };
+      if (r.type === 'video') el.addEventListener('loadedmetadata', go, { once: true });
+      else if (el.complete && el.naturalWidth) go(); else el.addEventListener('load', go, { once: true });
+    }
   }
   function closeViewer() { $('viewer').classList.remove('show'); $('vbody').innerHTML = ''; if (curUrl) URL.revokeObjectURL(curUrl); curUrl = null; cur = null; }
   $('vClose').onclick = closeViewer;
