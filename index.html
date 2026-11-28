@@ -71,6 +71,9 @@
   .brow { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 12px; font-weight: 700; }
   .brow span:first-child { width: 34px; color: #ddd; }
   .brow input { flex: 1; accent-color: #ffd60a; touch-action: auto; }
+  #fxpanel .brow span:first-child { width: 50px; white-space: nowrap; }
+  .fxhead { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #ffd60a; padding: 0 0 4px; }
+  .fxhead button { font-size: 11px; color: #aaa; padding: 2px 8px; border: 1px solid #555; border-radius: 10px; }
   .brow span:last-child { width: 26px; text-align: right; color: var(--y); font-variant-numeric: tabular-nums; }
   .ebeauty { position: static; transform: none; margin: 8px auto 0; }
 
@@ -288,6 +291,7 @@
     <button class="tbtn" id="timerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>オフ</span></button>
     <button class="tbtn" id="dateBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>日付</span></button>
     <button class="tbtn" id="beautyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>美肌</span></button>
+    <button class="tbtn" id="fxBtn" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>調整</span></button>
     <button class="tbtn" id="devBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7h16M4 17h16M8 3v4M12 3v4M16 3v4M8 17v4M12 17v4M16 17v4"/></svg><span>すぐ</span></button>
   </div>
 
@@ -312,6 +316,7 @@
       </div>
     </div>
     <div class="bpanel" id="bpanel"></div>
+    <div class="bpanel" id="fxpanel"></div>
   </div>
 
   <div class="filters" id="filters"></div>
@@ -484,6 +489,11 @@
   let S = { filter: 0, date: true, flash: false, dev: 0, mode: 'photo', timer: 0, beauty: null };
   try { Object.assign(S, JSON.parse(localStorage.getItem('retrocam') || '{}')); } catch (e) {}
   S.beauty = Object.assign({ smooth: 0, white: 0, slim: 0 }, S.beauty || {});
+  // 昭和フィルム・平成デジカメの細かい調整（50がふつう）
+  const FX_DEF = { 1: { s: 50, a: 50, b: 50, c: 50 }, 2: { s: 50, a: 50, b: 50, c: 50 } };
+  const FX_LABEL = { 1: [['s', '強さ'], ['a', '青み'], ['b', '白とび'], ['c', 'ノイズ']], 2: [['s', '強さ'], ['a', '暖かさ'], ['b', 'にじみ'], ['c', '粒子']] };
+  S.fx = S.fx || {}; for (const k in FX_DEF) S.fx[k] = Object.assign({}, FX_DEF[k], S.fx[k] || {});
+  function fxOf(m) { const f = S.fx[m] || FX_DEF[1]; return [f.s, f.a, f.b, f.c]; }
   const saveS = () => { try { localStorage.setItem('retrocam', JSON.stringify(S)); } catch (e) {} };
 
   let facing = 'environment', stream = null, running = false, busy = false;
@@ -506,6 +516,9 @@
     setTop('dateBtn', S.date, S.date ? '日付あり' : '日付なし');
     setTop('devBtn', S.dev > 0, DEV[S.dev].label);
     setTop('beautyBtn', S.beauty.smooth + S.beauty.white + S.beauty.slim > 0, '美肌');
+    const hasFx = !!FX_LABEL[S.filter]; $('fxBtn').style.display = hasFx ? '' : 'none';
+    if (hasFx) { const f = S.fx[S.filter], d = FX_DEF[S.filter]; setTop('fxBtn', ['s', 'a', 'b', 'c'].some(k => f[k] !== d[k]), '調整'); if ($('fxpanel').classList.contains('show')) fxPanel(); }
+    else $('fxpanel').classList.remove('show');
     document.querySelectorAll('.modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === S.mode); });
 
     $('shutter').classList.toggle('roll', S.mode === 'roll');
@@ -553,6 +566,7 @@
     uniform vec2 scale, offset, texel;
     uniform float mirror, time, flashLook;
     uniform int mode;
+    uniform vec4 fx;
     uniform float smoothAmt, whiteAmt, slim, faceOn, texAspect, fr;
     uniform vec2 fp0, fp1, fp2, fp3, fc;
     float rand(vec2 c){ return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -606,13 +620,25 @@
           c = mix(c, wc, (0.3 + 0.7 * sk) * whiteAmt * 0.85);
         }
       }
+      vec3 c0 = c;
       if (mode == 0) {
         c = con(c, 1.12); float l = luma(c);
         c += vec3(-0.03, 0.035, -0.01) * (1.0 - l) + vec3(0.04, 0.02, -0.03) * l;
         c = sat(c, 0.88); c += g * 0.09; c *= vig(uv, 0.55);
       } else if (mode == 1) {
-        c = c + (c - blur(u, 1.5)) * 1.1; c = c * 1.08 + 0.05; c *= vec3(0.93, 1.0, 1.12);
-        c = sat(c, 1.18); c += g * 0.035; c *= vig(uv, 0.15);
+        // 平成デジカメ：カリカリのシャープ、高コントラスト、白とび、青みのCCD色、色ノイズ
+        float tint = fx.y * 2.0 - 1.0, blow = fx.z * 2.0, nz = fx.w * 2.0;
+        c = c + (c - blur(u, 1.2)) * 1.4;
+        c = con(c, 1.16);
+        c = c * (1.06 + 0.16 * blow) + 0.025 * blow;
+        float l = luma(c);
+        c = sat(c, 1.28);
+        c *= mix(vec3(1.0, 1.01, 0.98), tint > 0.0 ? vec3(0.9, 1.0, 1.16) : vec3(1.1, 1.02, 0.84), abs(tint));
+        c += vec3(-0.02, 0.025, 0.01) * (1.0 - l);
+        vec2 cell = floor(uv * vec2(420.0, 560.0));
+        vec3 cn = vec3(rand(cell + fract(time) * 11.0), rand(cell + 3.1 + fract(time) * 17.0), rand(cell + 7.7 + fract(time) * 23.0)) - 0.5;
+        c += (cn * 0.07 + g * 0.03) * nz * (1.1 - l);
+        c *= vig(uv, 0.18);
       } else if (mode == 2) {
         // 昭和フィルム：あたたかいオレンジ、光のにじみ、やわらかいピント、浮いた黒、強めの粒子
         c = mix(c, blur(u, 2.5), 0.35);
@@ -621,13 +647,13 @@
         gw /= 16.0;
         vec3 hl = max(gw - 0.5, 0.0) * 2.0;
         c = con(c, 1.08);
-        c = pow(max(c, 0.0), vec3(0.88, 1.0, 1.3)); c *= vec3(1.14, 0.95, 0.72); c = sat(c, 1.15);
+        float wm = 0.4 + fx.y * 1.2; c = pow(max(c, 0.0), vec3(1.0 - 0.12 * wm, 1.0, 1.0 + 0.3 * wm)); c *= vec3(1.0 + 0.14 * wm, 1.0 - 0.05 * wm, 1.0 - 0.28 * wm); c = sat(c, 1.15);
         c = mix(vec3(0.08, 0.04, 0.02), vec3(1.0, 0.92, 0.78), c);
-        c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.55, 0.2) * luma(hl) * 1.1);
+        c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.55, 0.2) * luma(hl) * 1.1 * (0.2 + fx.z * 1.6));
         float leak = exp(-distance(uv * vec2(1.6, 1.0), vec2(-0.05, 0.75 + 0.08 * sin(time * 0.4))) * 2.6);
         c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.42, 0.12) * leak * 0.45);
         float g2 = rand(floor(uv * vec2(300.0, 400.0)) + fract(time) * 53.0) - 0.5;
-        c += (g * 0.09 + g2 * 0.07) * (0.6 + 0.4 * (1.0 - luma(c))); c *= vig(uv, 0.62);
+        c += (g * 0.09 + g2 * 0.07) * fx.w * 2.0 * (0.6 + 0.4 * (1.0 - luma(c))); c *= vig(uv, 0.62);
       } else if (mode == 3) {
         c = mix(c, blur(u, 2.0), 0.35); c = con(c, 0.88) * 1.06 + 0.07;
         c *= vec3(1.03, 1.0, 0.94); c = sat(c, 0.92); c += g * 0.03; c *= vig(uv, 0.2);
@@ -642,6 +668,7 @@
         c *= 0.86 + 0.14 * sin(uv.y * 480.0 * 3.14159);
         c += g * 0.07 + band * 0.06; c *= vig(uv, 0.3);
       }
+      if (mode == 1 || mode == 2) c = c0 + (c - c0) * (fx.x < 0.5 ? fx.x * 2.0 : 1.0 + (fx.x - 0.5) * 0.8);
       if (flashLook > 0.5) {
         float d = distance(uv, vec2(0.5, 0.55)); float f = exp(-d * d * 5.0);
         c = c * (0.45 + 1.05 * f) + vec3(0.10, 0.10, 0.12) * f;
@@ -659,7 +686,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ['tex','scale','offset','texel','mirror','time','flashLook','mode','smoothAmt','whiteAmt','slim','faceOn','texAspect','fr','fp0','fp1','fp2','fp3','fc'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    ['tex','scale','offset','texel','mirror','time','flashLook','mode','fx','smoothAmt','whiteAmt','slim','faceOn','texAspect','fr','fp0','fp1','fp2','fp3','fc'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
@@ -682,6 +709,7 @@
     gl.uniform1f(U.time, o.time != null ? o.time : performance.now() / 1000);
     gl.uniform1f(U.flashLook, o.flash ? 1 : 0);
     gl.uniform1i(U.mode, o.mode);
+    const fv = fxOf(o.mode); gl.uniform4f(U.fx, fv[0] / 100, fv[1] / 100, fv[2] / 100, fv[3] / 100);
     const b = o.beauty || { smooth: 0, white: 0, slim: 0 }, f = o.face;
     gl.uniform1f(U.smoothAmt, b.smooth / 100); gl.uniform1f(U.whiteAmt, b.white / 100); gl.uniform1f(U.slim, b.slim / 100);
     gl.uniform1f(U.texAspect, sw / sh);
@@ -806,7 +834,16 @@
     el.oninput = e => { const k = e.target.dataset.k; if (!k) return; obj[k] = Number(e.target.value); e.target.nextElementSibling.textContent = obj[k]; onChange(k); };
   }
   beautyPanel($('bpanel'), S.beauty, k => { saveS(); refreshUI(); lastChips = 0; if (k === 'slim' && S.beauty.slim > 0) initFace(); });
-  $('beautyBtn').onclick = () => $('bpanel').classList.toggle('show');
+  $('beautyBtn').onclick = () => { $('fxpanel').classList.remove('show'); $('bpanel').classList.toggle('show'); };
+  function fxPanel() {
+    const m = S.filter, L = FX_LABEL[m]; if (!L) { $('fxpanel').classList.remove('show'); return; }
+    const o = S.fx[m];
+    $('fxpanel').innerHTML = `<div class="fxhead"><span>${FILTERS[m]}を調整</span><button data-reset="1">もとに戻す</button></div>` +
+      L.map(([k, n]) => `<label class="brow"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${o[k]}"><span>${o[k]}</span></label>`).join('');
+  }
+  $('fxpanel').oninput = e => { const k = e.target.dataset.k; if (!k) return; S.fx[S.filter][k] = Number(e.target.value); e.target.nextElementSibling.textContent = e.target.value; saveS(); lastChips = 0; };
+  $('fxpanel').onclick = e => { if (e.target.dataset.reset) { S.fx[S.filter] = Object.assign({}, FX_DEF[S.filter]); saveS(); fxPanel(); lastChips = 0; } };
+  $('fxBtn').onclick = () => { $('bpanel').classList.remove('show'); fxPanel(); $('fxpanel').classList.toggle('show'); };
   if (S.beauty.slim > 0) setTimeout(initFace, 1500);
 
   // ---------- カメラ ----------
