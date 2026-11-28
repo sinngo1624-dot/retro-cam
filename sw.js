@@ -1,5 +1,5 @@
 // オフラインでも開けるようにアプリのファイルだけ保存しておく
-const CACHE = 'retro-cam-v30';
+const CACHE = 'retro-cam-v31';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })   // ブラウザの一時保存を使わず毎回最新を確認する
       .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); return res; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
