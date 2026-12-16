@@ -32,7 +32,7 @@
 
   /* 上のバー */
   .top { flex: none; height: 48px; display: flex; align-items: center; justify-content: space-around; padding: 0 10px; }
-  .tbtn { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; padding: 4px 6px; border-radius: 8px; font-size: 10px; font-weight: 700; color: #ddd; }
+  .tbtn { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 44px; padding: 4px 2px; border-radius: 8px; font-size: 10px; font-weight: 700; color: #ddd; }
   .tbtn svg { width: 22px; height: 22px; }
   .tbtn.on { color: var(--y); }
   .tbtn.on svg { fill: currentColor; }
@@ -304,6 +304,7 @@
     <button class="tbtn" id="dateBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>日付</span></button>
     <button class="tbtn" id="beautyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>美肌</span></button>
     <button class="tbtn" id="fxBtn" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>調整</span></button>
+    <button class="tbtn" id="shareAppBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>紹介</span></button>
     <button class="tbtn" id="devBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7h16M4 17h16M8 3v4M12 3v4M16 3v4M8 17v4M12 17v4M16 17v4"/></svg><span>すぐ</span></button>
   </div>
 
@@ -847,6 +848,14 @@
     el.oninput = e => { const k = e.target.dataset.k; if (!k) return; obj[k] = Number(e.target.value); e.target.nextElementSibling.textContent = obj[k]; onChange(k); };
   }
   beautyPanel($('bpanel'), S.beauty, k => { saveS(); refreshUI(); lastChips = 0; if (k === 'slim' && S.beauty.slim > 0) initFace(); });
+  // 友達にアプリを紹介
+  $('shareAppBtn').onclick = async () => {
+    const url = location.origin + location.pathname.replace(/index\.html$/, '');
+    const text = 'ふぃるみってカメラアプリ、レトロな写真が撮れて、みんなで撮った写真が次の朝にいっせいに公開されるの！ブラウザで無料で使えるよ📷';
+    try { if (navigator.share) { await navigator.share({ title: 'ふぃるみ', text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + '\n' + url); toast('リンクをコピーしたよ！LINEに貼って送ってね'); }
+    catch (e) { prompt('このリンクを友達に送ってね', url); }
+  };
   $('beautyBtn').onclick = () => { $('fxpanel').classList.remove('show'); $('bpanel').classList.toggle('show'); };
   function fxPanel() {
     const m = S.filter, L = FX_LABEL[m]; if (!L) { $('fxpanel').classList.remove('show'); return; }
